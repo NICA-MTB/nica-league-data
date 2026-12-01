@@ -29,3 +29,24 @@
 .nld-logo-pv:empty { display: none; }
 .nld-logo-pv img { display: block; max-height: 48px; max-width: 120px; width: auto; }
 .nld-pv-warn div { color: #8a2424; margin: 4px 0; max-width: 620px; }
+.nld-pv__social {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0 0 16px;
+}
+.nld-pv__soc {
+	display: inline-flex;
+	color: inherit;
+	transition: color .18s ease, transform .18s ease;
+}
+.nld-pv__soc svg {
+	width: 20px;
+	height: 20px;
+	display: block;
+}
+.nld-pv__soc:hover,
+.nld-pv__soc:focus-visible {
+	color: var(--pv-social-hover, #ed9b33);
+	transform: translateY(-1px);
+}

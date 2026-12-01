@@ -16,6 +16,8 @@ define( 'NLD_FILE', __FILE__ );
 define( 'NLD_DIR', plugin_dir_path( __FILE__ ) );
 define( 'NLD_URL', plugin_dir_url( __FILE__ ) );
 define( 'NLD_HUBDB_SPONSORS_TABLE', '267961518' );
+define( 'NLD_HUBDB_ASSETS_TABLE', '208568964' );
+define( 'NLD_HUBSPOT_PORTAL_ID', '45405801' );
 
 require_once NLD_DIR . 'includes/class-nld-util.php';
 require_once NLD_DIR . 'includes/class-nld-fields.php';

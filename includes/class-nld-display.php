@@ -22,10 +22,10 @@ final class NLD_Display {
 	}
 
 	public static function maybe_enqueue() {
-		if ( is_singular() ) {
+		if ( ! is_admin() ) {
 			wp_enqueue_style( 'nld-display', NLD_URL . 'assets/display.css', array(), NLD_VERSION );
 		}
-	}	
+	}
 
 	private static function enqueue() {
 		wp_enqueue_style( 'nld-display', NLD_URL . 'assets/display.css', array(), NLD_VERSION );
