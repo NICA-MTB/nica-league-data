@@ -1,0 +1,31 @@
+.nld-fields { display: flex; flex-wrap: wrap; gap: 14px 20px; }
+.nld-field { flex: 1 1 100%; min-width: 0; }
+.nld-field--half { flex: 1 1 calc(50% - 10px); }
+.nld-label { display: block; font-weight: 600; margin-bottom: 4px; }
+.nld-field input[type="text"], .nld-field input[type="url"], .nld-field input[type="email"], .nld-field input[type="number"], .nld-field input[type="date"], .nld-field select, .nld-field textarea { width: 100%; max-width: 560px; }
+.nld-field .description { margin: 4px 0 0; }
+.nld-image__preview { display: block; margin-bottom: 8px; }
+.nld-image__preview img { display: block; max-width: 160px; max-height: 160px; border-radius: 6px; border: 1px solid #c3c4c7; background: #fff; }
+.nld-link-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; max-width: 720px; }
+.nld-link-row input[type="text"]:first-child { flex: 0 0 200px; width: 200px; }
+.nld-link-row input[type="text"]:nth-child(2) { flex: 1 1 auto; max-width: none; }
+.nld-link-remove { color: #b32d2e; }
+.nld-geocode-status { margin-left: 8px; color: #50575e; }
+@media (max-width: 782px) { .nld-field--half { flex-basis: 100%; } .nld-link-row { flex-wrap: wrap; } .nld-link-row input[type="text"] { flex-basis: 100% !important; width: 100% !important; } }
+.nld-check { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+
+/* League profile page */
+.nld-profile .nld-code { background: #1d2327; color: #e6e6e6; padding: 14px 16px; border-radius: 6px; max-width: 860px; overflow: auto; white-space: pre; }
+.nld-profile .nld-image__preview img { max-width: 120px; max-height: 80px; width: auto; height: auto; vertical-align: middle; margin-right: 10px; background: #f0f0f1; }
+.nld-pv { max-width: 520px; border: 1px solid #c3c4c7; border-radius: 8px; padding: 18px 20px; background: #fff; margin: 12px 0 6px; }
+.nld-pv h3, .nld-pv p { margin: 0 0 8px; }
+.nld-pv__h { font-size: 1.4em; color: #1d2327; }
+.nld-pv__reg, .nld-pv__btn { display: inline-block; border: 2px solid transparent; border-radius: .25em; padding: .5em 1em; font-size: .9em; font-weight: 700; line-height: 1.3em; text-transform: uppercase; text-decoration: none; letter-spacing: .02em; }
+.nld-pv__callout { border-radius: 8px; padding: 18px 20px; margin-top: 14px; background: #2b2f36; color: #fff; }
+.nld-pv__callout .nld-pv__ch { color: inherit; font-size: 1.2em; }
+.nld-pv__callout .nld-pv__cp { margin-bottom: 14px; }
+.nld-logo-in { max-width: 420px; }
+.nld-logo-pv { display: inline-block; vertical-align: middle; margin-left: 10px; padding: 4px; border-radius: 4px; background: #f0f0f1; }
+.nld-logo-pv:empty { display: none; }
+.nld-logo-pv img { display: block; max-height: 48px; max-width: 120px; width: auto; }
+.nld-pv-warn div { color: #8a2424; margin: 4px 0; max-width: 620px; }
