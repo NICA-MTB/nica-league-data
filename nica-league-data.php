@@ -34,7 +34,7 @@ require_once NLD_DIR . 'includes/class-nld-display.php';
  *   define( 'NLD_GITHUB_TOKEN', 'read-only token' ); // only for a private repo
  */
 if ( ! defined( 'NLD_GITHUB_REPO' ) ) {
-	define( 'NLD_GITHUB_REPO', '' );
+	define( 'NLD_GITHUB_REPO', 'https://github.com/NICA-MTB/nica-league-data' );
 }
 if ( '' !== NLD_GITHUB_REPO && ( is_admin() || wp_doing_cron() || defined( 'WP_CLI' ) ) ) {
 	require_once NLD_DIR . 'lib/plugin-update-checker/plugin-update-checker.php';

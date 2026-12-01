@@ -219,7 +219,7 @@ final class NLD_Profile {
 	public static function render( $atts, $content, $tag ) {
 		$key  = substr( (string) $tag, 7 );
 		$flat = self::flat();
-		$a    = shortcode_atts( array( 'link' => '', 'text' => '', 'url' => '', 'width' => '', 'height' => '', 'class' => '', 'alt' => '', 'align' => '' ), $atts, $tag );
+		$a = shortcode_atts( array( 'link' => '', 'text' => '', 'url' => '', 'width' => '', 'height' => '', 'class' => '', 'alt' => '', 'align' => '', 'href' => '' ), $atts, $tag );
 		if ( 'year' === $key ) {
 			return esc_html( wp_date( 'Y' ) );
 		}
@@ -229,12 +229,12 @@ final class NLD_Profile {
 		}
 		$kind = $flat[ $key ]['kind'];
 		if ( 'logo' === $kind ) {
-			$url = self::logo_url( $key );
-			if ( '' === $url ) {
+			$src = self::logo_url( $key );
+			if ( '' === $src ) {
 				return '';
 			}
 			if ( 'yes' === strtolower( $a['url'] ) ) {
-				return esc_url( $url );
+				return esc_url( $src );
 			}
 			$alt   = '' !== $a['alt'] ? $a['alt'] : (string) self::get( 'name' );
 			$align = strtolower( $a['align'] );
@@ -243,11 +243,14 @@ final class NLD_Profile {
 				'left'   => 'float:left;margin:0 1em 1em 0;',
 				'right'  => 'float:right;margin:0 0 1em 1em;',
 			);
-			return '<img src="' . esc_url( $url ) . '" alt="' . esc_attr( $alt ) . '"'
+			$img = '<img src="' . esc_url( $src ) . '" alt="' . esc_attr( $alt ) . '"'
 				. ( '' !== $a['class'] ? ' class="' . esc_attr( $a['class'] ) . '"' : '' )
 				. ( '' !== $a['width'] ? ' width="' . (int) $a['width'] . '"' : '' )
 				. ( '' !== $a['height'] ? ' height="' . (int) $a['height'] . '"' : '' )
 				. ( isset( $style[ $align ] ) ? ' style="' . $style[ $align ] . '"' : '' ) . ' loading="lazy" />';
+
+			$link = trim( (string) $a['url'] );
+			return '' !== $link ? '<a href="' . esc_url( $link ) . '">' . $img . '</a>' : $img;
 		}
 		$val = (string) self::get( $key );
 		return esc_html( $val );
