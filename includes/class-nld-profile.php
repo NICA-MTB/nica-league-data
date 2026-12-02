@@ -170,6 +170,16 @@ final class NLD_Profile {
 		add_filter( 'widget_title', array( __CLASS__, 'in_title' ), 20 );
 		add_filter( 'document_title_parts', array( __CLASS__, 'in_document_title' ), 20 );
 		add_filter( 'nav_menu_item_title', array( __CLASS__, 'in_title' ), 20 );
+		add_filter( 'nav_menu_link_attributes', array( __CLASS__, 'in_menu_url' ), 20 );
+	}
+
+	public static function in_menu_url( $atts ) {
+		if ( ! empty( $atts['href'] ) && false !== stripos( $atts['href'], '[league_' ) ) {
+			$clean        = preg_replace( '#^https?://(?=\[league_)#i', '', $atts['href'] );
+			$resolved     = NLD_Util::replace_tokens( $clean, self::text_map(), false );
+			$atts['href'] = '' !== trim( $resolved ) ? esc_url( $resolved ) : '#';
+		}
+		return $atts;
 	}
 
 	/* ------------------------------------------------------------ values */
@@ -432,6 +442,27 @@ final class NLD_Profile {
 			}
 		}
 
+		$fru_id    = '';
+		$fru_table = defined( 'NLD_HUBDB_FRU_TABLE' ) ? trim( (string) NLD_HUBDB_FRU_TABLE ) : '';
+		if ( '' !== $fru_table ) {
+			$fru_url = 'https://api.hubapi.com/cms/v3/hubdb/tables/' . rawurlencode( $fru_table ) . '/rows';
+			if ( '' !== $portal_id && ( ! defined( 'NLD_HUBSPOT_TOKEN' ) || '' === NLD_HUBSPOT_TOKEN ) ) {
+				$fru_url = add_query_arg( 'portalId', $portal_id, $fru_url );
+			}
+			$fru_res = wp_remote_get( $fru_url, $args );
+			if ( ! is_wp_error( $fru_res ) && 200 === wp_remote_retrieve_response_code( $fru_res ) ) {
+				$fru_body = json_decode( wp_remote_retrieve_body( $fru_res ), true );
+				foreach ( (array) ( $fru_body['results'] ?? array() ) as $frow ) {
+					$fv   = $frow['values'] ?? array();
+					$fleg = isset( $fv['league_name'] ) ? trim( (string) $fv['league_name'] ) : '';
+					if ( '' !== $fleg && 0 === strcasecmp( $fleg, $matched_name ) ) {
+						$fru_id = strtoupper( preg_replace( '/[^A-Za-z0-9]/', '', (string) ( $fv['fru_id'] ?? '' ) ) );
+						break;
+					}
+				}
+			}
+		}
+
 		wp_send_json_success(
 			array(
 				'fields' => array(
@@ -452,6 +483,7 @@ final class NLD_Profile {
 					'instagram'                      => NLD_Util::clean_url( $str( 'league_instagram' ) ),
 					'linkedin'                       => NLD_Util::clean_url( $str( 'league_linkedin' ) ),
 					'youtube'                        => NLD_Util::clean_url( $str( 'league_youtube' ) ),
+					'fundraiseup_id' 				 => $fru_id
 				),
 				'extras' => $extras,
 			)
@@ -547,6 +579,7 @@ final class NLD_Profile {
 				$out[ 'role_' . $r ] = $c;
 			}
 		}
+		$out['fundraiseup_id'] = isset( $in['fundraiseup_id'] ) ? strtoupper( preg_replace( '/[^A-Za-z0-9]/', '', (string) $in['fundraiseup_id'] ) ) : '';
 		$out['custom_tokens']  = isset( $in['custom_tokens'] ) ? sanitize_textarea_field( $in['custom_tokens'] ) : '';
 		$out['output_css']     = empty( $in['output_css'] ) ? '0' : '1';
 		$out['replace_titles'] = empty( $in['replace_titles'] ) ? '0' : '1';
@@ -616,6 +649,7 @@ final class NLD_Profile {
 		echo '<p>Fill this in once per league. Everything below becomes a token you can type anywhere on the site, for example <code>[league_name]</code>, so a new league never needs a find-and-replace.</p>';
 		echo '<form method="post" action="options.php">';
 		settings_fields( 'nld_profile_group' );
+		echo '<input type="hidden" id="nld-p-fundraiseup_id" name="' . esc_attr( $opt . '[fundraiseup_id]' ) . '" value="' . esc_attr( (string) ( $v['fundraiseup_id'] ?? '' ) ) . '" />';
 		foreach ( self::fields() as $group => $rows ) {
 			echo '<h2>' . esc_html( $group ) . '</h2><table class="form-table" role="presentation">';
 			foreach ( $rows as $r ) {
@@ -707,7 +741,18 @@ final class NLD_Profile {
 			}
 			$values[ $k ] = $v[ $k ];
 		}
-		foreach ( array_merge( array( 'custom_tokens', 'output_css', 'replace_titles' ), array_map( function ( $r ) { return 'role_' . $r; }, array_keys( self::roles() ) ) ) as $k ) {
+
+		foreach (
+			array_merge(
+				array( 'fundraiseup_id', 'custom_tokens', 'output_css', 'replace_titles' ),
+				array_map(
+					function ( $r ) {
+						return 'role_' . $r;
+					},
+					array_keys( self::roles() )
+				)
+			) as $k
+		) {
 			if ( isset( $v[ $k ] ) ) {
 				$values[ $k ] = $v[ $k ];
 			}
@@ -757,7 +802,17 @@ final class NLD_Profile {
 			}
 			$in[ $k ] = (string) $d['values'][ $k ];
 		}
-		foreach ( array_merge( array( 'custom_tokens', 'output_css', 'replace_titles' ), array_map( function ( $r ) { return 'role_' . $r; }, array_keys( self::roles() ) ) ) as $k ) {
+		foreach (
+			array_merge(
+				array( 'fundraiseup_id', 'custom_tokens', 'output_css', 'replace_titles' ),
+				array_map(
+					function ( $r ) {
+						return 'role_' . $r;
+					},
+					array_keys( self::roles() )
+				)
+			) as $k
+		) {
 			if ( isset( $d['values'][ $k ] ) ) {
 				$in[ $k ] = (string) $d['values'][ $k ];
 			}
