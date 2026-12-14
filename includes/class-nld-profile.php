@@ -44,13 +44,6 @@ final class NLD_Profile {
 				array( 'linkedin', 'LinkedIn', 'url', 'https://linkedin.com/company/...' ),
 				array( 'email', 'Contact Email', 'email', 'info@league.org' ),
 			),
-<<<<<<< HEAD
-=======
-			'Resources' => array(
-				array( 'handbook_url', 'League handbook URL', 'url', 'https://...' ),
-				array( 'handbook_cover', 'League handbook cover', 'logo', 'https://.../handbook-cover.png' ),
-			),
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 		);
 	}
 
@@ -76,11 +69,7 @@ final class NLD_Profile {
 			'heading'        => 'Headings',
 			'button'         => 'Primary buttons',
 			'callout_bg'     => 'Callout block background',
-<<<<<<< HEAD
 			'callout_button' => 'Callout block button',
-=======
-			'callout_button' => 'Callout button background',
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 			'social_hover'   => 'Social icons hover',
 		);
 	}
@@ -197,7 +186,6 @@ final class NLD_Profile {
 		add_filter( 'document_title_parts', array( __CLASS__, 'in_document_title' ), 20 );
 		add_filter( 'nav_menu_item_title', array( __CLASS__, 'in_title' ), 20 );
 		add_filter( 'nav_menu_link_attributes', array( __CLASS__, 'in_menu_url' ), 20 );
-<<<<<<< HEAD
 	}
 
 	public static function in_menu_url( $atts ) {
@@ -207,74 +195,6 @@ final class NLD_Profile {
 			$atts['href'] = '' !== trim( $resolved ) ? esc_url( $resolved ) : '#';
 		}
 		return $atts;
-=======
-		add_filter( 'wp_nav_menu', array( __CLASS__, 'in_html_urls' ), 20 );
-		add_filter( 'sek_render_content', array( __CLASS__, 'in_html_urls' ), 20 );
-		add_filter( 'nimble_render_content', array( __CLASS__, 'in_html_urls' ), 20 );
-
-		// Catch Nimble Builder modules (including Button modules) & global sections
-		add_filter( 'sek_render_module_html', array( __CLASS__, 'in_html_urls' ), 20 );
-		add_filter( 'sek_render_content', array( __CLASS__, 'in_html_urls' ), 20 );
-		add_filter( 'nimble_render_content', array( __CLASS__, 'in_html_urls' ), 20 );
-		add_action( 'template_redirect', array( __CLASS__, 'start_buffer' ), 1 );
-
-		add_filter( 'wpseo_metadesc', array( __CLASS__, 'in_yoast' ), 20 );
-		add_filter( 'wpseo_opengraph_desc', array( __CLASS__, 'in_yoast' ), 20 );
-		add_filter( 'wpseo_twitter_description', array( __CLASS__, 'in_yoast' ), 20 );
-		add_filter( 'wpseo_title', array( __CLASS__, 'in_yoast' ), 20 );
-	}
-
-	private static function decode_url_tokens( $str ) {
-		// Turn %5Bleague_foo%5D back into [league_foo] and strip dummy http(s):// before [league_
-		$str = preg_replace_callback(
-			'#(?:%5B|\[)(league_[a-z0-9_]+)(?:%5D|\])#i',
-			function ( $m ) {
-				return '[' . strtolower( $m[1] ) . ']';
-			},
-			$str
-		);
-		return preg_replace( '#^https?://(?=\[league_)#i', '', $str );
-	}
-
-	public static function in_menu_url( $atts ) {
-		if ( ! empty( $atts['href'] ) && preg_match( '#(?:%5B|\[)league_#i', $atts['href'] ) ) {
-			$clean        = self::decode_url_tokens( $atts['href'] );
-			$resolved     = trim( (string) NLD_Util::replace_tokens( $clean, self::text_map(), false ) );
-			$atts['href'] = '' !== $resolved ? esc_url( $resolved ) : '#';
-		}
-		return $atts;
-	}
-
-	public static function start_buffer() {
-		if ( ! is_admin() && ! wp_doing_ajax() && ! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
-			ob_start( array( __CLASS__, 'in_html_urls' ) );
-		}
-	}
-
-	public static function in_html_urls( $html ) {
-		if ( ! is_string( $html ) || ! preg_match( '#(?:%5B|\[)league_#i', $html ) ) {
-			return $html;
-		}
-		// 1. Clean href="https://[league_...]" or href="https://%5Bleague_...%5D" attributes first
-		$html = preg_replace_callback(
-			'#\bhref=(["\'])([^"\']*(?:%5B|\[)league_[^"\']*)\1#i',
-			function ( $m ) {
-				$clean    = self::decode_url_tokens( $m[2] );
-				$resolved = trim( (string) NLD_Util::replace_tokens( $clean, self::text_map(), false ) );
-				return 'href=' . $m[1] . ( '' !== $resolved ? esc_url( $resolved ) : '#' ) . $m[1];
-			},
-			$html
-		);
-		// 2. Replace any remaining [league_*] tokens in button labels or text
-		return NLD_Util::replace_tokens( $html, self::text_map(), false );
-	}
-
-	public static function in_yoast( $text ) {
-		if ( ! is_string( $text ) || false === stripos( $text, '[league_' ) ) {
-			return $text;
-		}
-		return wp_strip_all_tags( NLD_Util::replace_tokens( $text, self::text_map(), false ) );
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 	}
 
 	/* ------------------------------------------------------------ values */
@@ -344,7 +264,6 @@ final class NLD_Profile {
 		return array_merge( self::custom(), $map );
 	}
 
-<<<<<<< HEAD
 	/* ------------------------------------------------------------ front end */
 
 	public static function shortcodes() {
@@ -355,8 +274,6 @@ final class NLD_Profile {
 		add_shortcode( 'league_social_icons', array( __CLASS__, 'render_social_icons' ) );
 	}
 
-=======
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 	/** [league_name]  [league_facebook link="yes"]  [league_logo_circle width="120"]  [league_logo_oval url="yes"] */
 	public static function render( $atts, $content, $tag ) {
 		$key  = substr( (string) $tag, 7 );
@@ -483,19 +400,12 @@ final class NLD_Profile {
 	}
 
 	/** [league_social_icons size="22" color="#ffffff"] */
-<<<<<<< HEAD
-=======
-	/** [league_social_icons size="22" color="#ffffff"] */
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 	public static function render_social_icons( $atts ) {
 		$a     = shortcode_atts( array( 'size' => '22', 'color' => '#ffffff' ), $atts, 'league_social_icons' );
 		$size  = max( 14, min( 48, (int) $a['size'] ) );
 		$icons = self::social_svgs();
-<<<<<<< HEAD
 		$svg = str_replace( '<svg ', '<svg width="' . $size . '" height="' . $size . '" ', $icons[ $k ] );
 		$links[] = '<a class="nld-social__link" href="' . $href . '"' . $target . ' aria-label="' . esc_attr( $f[1] ) . '">' . $svg . '</a>';	
-=======
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 		$links = array();
 
 		foreach ( self::fields()['Social'] as $f ) {
@@ -504,16 +414,9 @@ final class NLD_Profile {
 			if ( '' === $val || ! isset( $icons[ $k ] ) ) {
 				continue;
 			}
-<<<<<<< HEAD
 			$href   = 'email' === $k ? 'mailto:' . antispambot( sanitize_email( $val ), 1 ) : esc_url( $val );
 			$target = 'email' === $k ? '' : ' target="_blank" rel="noopener noreferrer"';
 			$links[] = '<a class="nld-social__link" href="' . $href . '"' . $target . ' aria-label="' . esc_attr( $f[1] ) . '">' . $icons[ $k ] . '</a>';
-=======
-			$href    = 'email' === $k ? 'mailto:' . antispambot( sanitize_email( $val ), 1 ) : esc_url( $val );
-			$target  = 'email' === $k ? '' : ' target="_blank" rel="noopener noreferrer"';
-			$svg     = str_replace( '<svg ', '<svg width="' . $size . '" height="' . $size . '" ', $icons[ $k ] );
-			$links[] = '<a class="nld-social__link" href="' . $href . '"' . $target . ' aria-label="' . esc_attr( $f[1] ) . '">' . $svg . '</a>';
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 		}
 
 		if ( ! $links ) {
@@ -532,40 +435,10 @@ final class NLD_Profile {
 			'x'         => '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>',
 			'linkedin'  => '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z"/></svg>',
 			'strava'    => '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg>',
-<<<<<<< HEAD
 			'email'     => '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>',
 		);
 	}
 
-=======
-			//'email'     => '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>',
-		);
-	}
-
-	private static function state_abbr( $name ) {
-		$map = array(
-			'Alabama' => 'AL', 'Alaska' => 'AK', 'Arizona' => 'AZ', 'Arkansas' => 'AR', 'California' => 'CA',
-			'Colorado' => 'CO', 'Connecticut' => 'CT', 'Delaware' => 'DE', 'Florida' => 'FL', 'Georgia' => 'GA',
-			'Hawaii' => 'HI', 'Idaho' => 'ID', 'Illinois' => 'IL', 'Indiana' => 'IN', 'Iowa' => 'IA',
-			'Kansas' => 'KS', 'Kentucky' => 'KY', 'Louisiana' => 'LA', 'Maine' => 'ME', 'Maryland' => 'MD',
-			'Massachusetts' => 'MA', 'Michigan' => 'MI', 'Minnesota' => 'MN', 'Mississippi' => 'MS', 'Missouri' => 'MO',
-			'Montana' => 'MT', 'Nebraska' => 'NE', 'Nevada' => 'NV', 'Nevada North' => 'NVN', 'Nevada South' => 'NVS',
-			'New Hampshire' => 'NH', 'New Jersey' => 'NJ', 'New Mexico' => 'NM', 'New York' => 'NY', 'NorCal' => 'NORCAL',
-			'North Carolina' => 'NC', 'North Dakota' => 'ND', 'Ohio' => 'OH', 'Oklahoma' => 'OK', 'Oregon' => 'OR',
-			'Pennsylvania' => 'PA', 'Rhode Island' => 'RI', 'South Carolina' => 'SC', 'South Dakota' => 'SD',
-			'Tennessee' => 'TN', 'Texas' => 'TX', 'Utah' => 'UT', 'Vermont' => 'VT', 'Virginia' => 'VA',
-			'Washington' => 'WA', 'West Virginia' => 'WV', 'Wisconsin' => 'WI', 'Wyoming' => 'WY',
-			'Golden State South' => 'GoSo',
-		);
-		foreach ( $map as $k => $v ) {
-			if ( 0 === strcasecmp( trim( $name ), $k ) ) {
-				return $v;
-			}
-		}
-		return '';
-	}
-
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 	public static function ajax_hubdb_lookup() {
 		check_ajax_referer( 'nld_profile_hubdb', 'nonce' );
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -631,7 +504,6 @@ final class NLD_Profile {
 
 		$matched_name = $str( 'name' ) ?: $state;
 		$abbr         = self::state_abbr( $matched_name );
-<<<<<<< HEAD
 
 		$extras = array();
 		foreach ( array( 'donate_url' => 'league_donation_url', 'site_url' => 'league_site_url', 'events_url' => 'league_events_url' ) as $tok => $col ) {
@@ -656,201 +528,19 @@ final class NLD_Profile {
 					$fleg = isset( $fv['league_name'] ) ? trim( (string) $fv['league_name'] ) : '';
 					if ( '' !== $fleg && 0 === strcasecmp( $fleg, $matched_name ) ) {
 						$fru_id = strtoupper( preg_replace( '/[^A-Za-z0-9]/', '', (string) ( $fv['fru_id'] ?? '' ) ) );
-=======
-		$director_name  = '';
-		$director_email = '';
-		$staff_table    = defined( 'NLD_HUBDB_STAFF_TABLE' ) ? trim( (string) NLD_HUBDB_STAFF_TABLE ) : '';
-
-		if ( '' !== $staff_table && 'YOUR_STAFF_TABLE_ID_HERE' !== $staff_table ) {
-			$staff_url = 'https://api.hubapi.com/cms/v3/hubdb/tables/' . rawurlencode( $staff_table ) . '/rows';
-			if ( '' !== $portal_id && ( ! defined( 'NLD_HUBSPOT_TOKEN' ) || '' === NLD_HUBSPOT_TOKEN ) ) {
-				$staff_url = add_query_arg( 'portalId', $portal_id, $staff_url );
-			}
-
-			$staff_res = wp_remote_get( $staff_url, $args );
-			if ( ! is_wp_error( $staff_res ) && 200 === wp_remote_retrieve_response_code( $staff_res ) ) {
-				$staff_body = json_decode( wp_remote_retrieve_body( $staff_res ), true );
-				$targets    = array_filter(
-					array_map(
-						'strtolower',
-						array(
-							trim( $matched_name ),
-							trim( (string) preg_replace( '/\s+cycling\s+league$/i', '', $matched_name ) ),
-							trim( (string) $abbr ),
-						)
-					)
-				);
-
-				foreach ( (array) ( $staff_body['results'] ?? array() ) as $srow ) {
-					$sv       = $srow['values'] ?? array();
-					$s_league = strtolower( trim( (string) ( $sv['league'] ?? '' ) ) );
-					$s_role   = strtolower( trim( (string) ( $sv['role'] ?? '' ) ) );
-
-					if ( in_array( $s_league, $targets, true ) && 'league director' === $s_role ) {
-						$director_name  = sanitize_text_field( trim( (string) ( $sv['full_name'] ?? '' ) ) );
-						$director_email = sanitize_email( trim( (string) ( $sv['email'] ?? '' ) ) );
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 						break;
 					}
 				}
 			}
 		}
 
-<<<<<<< HEAD
-=======
-		$file_url = function ( $raw ) {
-			if ( is_array( $raw ) && isset( $raw['url'] ) ) {
-				return NLD_Util::clean_url( $raw['url'] );
-			}
-			$clean = preg_replace( '/^\d+\s*,\s*/', '', trim( (string) $raw ) );
-			return NLD_Util::clean_url( $clean );
-		};
-
-		$fru_id         = '';
-		$handbook_url   = '';
-		$handbook_cover = '';
-		$contact_email  = '';
-		$league_season  = '';
-		$web_warn       = '';
-		$web_table      = defined( 'NLD_HUBDB_WEB_ASSETS_TABLE' ) ? trim( (string) NLD_HUBDB_WEB_ASSETS_TABLE ) : '';
-		if ( '' === $web_table || 'YOUR_NEW_TABLE_ID_HERE' === $web_table ) {
-			$web_warn = ' (NLD_HUBDB_WEB_ASSETS_TABLE is not configured in nica-league-data.php)';
-		} else {
-			$web_url = 'https://api.hubapi.com/cms/v3/hubdb/tables/' . rawurlencode( $web_table ) . '/rows';
-			if ( '' !== $portal_id && ( ! defined( 'NLD_HUBSPOT_TOKEN' ) || '' === NLD_HUBSPOT_TOKEN ) ) {
-				$web_url = add_query_arg( 'portalId', $portal_id, $web_url );
-			}
-			$web_res = wp_remote_get( $web_url, $args );
-			if ( is_wp_error( $web_res ) ) {
-				$web_warn = ' (Web assets lookup failed: ' . $web_res->get_error_message() . ')';
-			} elseif ( 200 !== wp_remote_retrieve_response_code( $web_res ) ) {
-				$werr     = json_decode( wp_remote_retrieve_body( $web_res ), true );
-				$web_warn = ' (Web assets table HTTP ' . wp_remote_retrieve_response_code( $web_res ) . ( isset( $werr['message'] ) ? ': ' . $werr['message'] : '' ) . ')';
-			} else {
-				$web_body = json_decode( wp_remote_retrieve_body( $web_res ), true );
-				foreach ( (array) ( $web_body['results'] ?? array() ) as $wrow ) {
-					$wv   = $wrow['values'] ?? array();
-					$wleg = trim( (string) ( $wv['name'] ?? $wv['league_name'] ?? '' ) );
-					if ( '' !== $wleg && 0 === strcasecmp( $wleg, $matched_name ) ) {
-						$fru_id         = strtoupper( preg_replace( '/[^A-Za-z0-9]/', '', (string) ( $wv['fru_id'] ?? '' ) ) );
-						$handbook_url   = $file_url( $wv['handbook_url'] ?? '' );
-						$handbook_cover = $file_url( $wv['handbook_cover'] ?? '' );
-						$contact_email  = sanitize_email( trim( (string) ( $wv['general_contact_email'] ?? '' ) ) );
-						$raw_season = $wv['league_season'] ?? '';
-						if ( is_array( $raw_season ) ) {
-							$season_val = $raw_season['name'] ?? ( $raw_season['label'] ?? '' );
-						} else {
-							$season_val = $raw_season;
-						}
-
-						$season_clean  = strtolower( trim( (string) $season_val ) );
-						$league_season = in_array( $season_clean, array( 'fall', 'spring' ), true )
-							? sanitize_text_field( ucfirst( $season_clean ) )
-							: '';
-						break;
-					}
-				}
-			}
-		}
-
-		$director_name  = '';
-		$director_email = '';
-		$staff_debug    = '';
-		$staff_table    = defined( 'NLD_HUBDB_STAFF_TABLE' ) ? trim( (string) NLD_HUBDB_STAFF_TABLE ) : '';
-
-		$extract_val = function ( $raw ) {
-			if ( is_array( $raw ) ) {
-				if ( isset( $raw['name'] ) && '' !== trim( (string) $raw['name'] ) ) {
-					return trim( (string) $raw['name'] );
-				}
-				if ( isset( $raw['label'] ) && '' !== trim( (string) $raw['label'] ) ) {
-					return trim( (string) $raw['label'] );
-				}
-				return '';
-			}
-			return trim( (string) $raw );
-		};
-
-		if ( '' !== $staff_table && 'YOUR_STAFF_TABLE_ID_HERE' !== $staff_table ) {
-			$staff_url = add_query_arg(
-				'limit',
-				1000,
-				'https://api.hubapi.com/cms/v3/hubdb/tables/' . rawurlencode( $staff_table ) . '/rows'
-			);
-			if ( '' !== $portal_id && ( ! defined( 'NLD_HUBSPOT_TOKEN' ) || '' === NLD_HUBSPOT_TOKEN ) ) {
-				$staff_url = add_query_arg( 'portalId', $portal_id, $staff_url );
-			}
-
-			$staff_res = wp_remote_get( $staff_url, $args );
-			if ( is_wp_error( $staff_res ) ) {
-				$staff_debug = 'WP_Error: ' . $staff_res->get_error_message();
-			} else {
-				$scode = wp_remote_retrieve_response_code( $staff_res );
-				if ( 200 !== $scode ) {
-					$staff_debug = 'HTTP ' . $scode . ': ' . wp_remote_retrieve_body( $staff_res );
-				} else {
-					$staff_body = json_decode( wp_remote_retrieve_body( $staff_res ), true );
-					$srows      = isset( $staff_body['results'] ) && is_array( $staff_body['results'] ) ? $staff_body['results'] : array();
-					$targets    = array_filter(
-						array_map(
-							'strtolower',
-							array(
-								trim( $matched_name ),
-								trim( (string) preg_replace( '/\s+cycling\s+league$/i', '', $matched_name ) ),
-								trim( (string) $abbr ),
-							)
-						)
-					);
-
-					foreach ( $srows as $srow ) {
-						$sv       = isset( $srow['values'] ) && is_array( $srow['values'] ) ? $srow['values'] : array();
-						$s_league = strtolower( $extract_val( $sv['league'] ?? '' ) );
-						$s_role   = strtolower( $extract_val( $sv['role'] ?? '' ) );
-
-						if ( in_array( $s_league, $targets, true ) && 'league director' === $s_role ) {
-							$director_name  = sanitize_text_field( $extract_val( $sv['full_name'] ?? '' ) );
-							$director_email = sanitize_email( $extract_val( $sv['email'] ?? '' ) );
-							break;
-						}
-					}
-
-					if ( '' === $director_name && '' === $director_email ) {
-						$sample_keys = ! empty( $srows[0]['values'] ) ? array_keys( $srows[0]['values'] ) : array();
-						$sample_row  = ! empty( $srows[0]['values'] ) ? $srows[0]['values'] : array();
-						$staff_debug = 'Fetched ' . count( $srows ) . ' rows; targets=' . implode( ',', $targets ) . '; keys=' . implode( ',', $sample_keys ) . '; first_row=' . wp_json_encode( $sample_row );
-					}
-				}
-			}
-		}
-
-		$extras = array();
-		if ( '' !== $director_name ) {
-			$extras[] = 'director | ' . $director_name;
-		}
-		if ( '' !== $director_email ) {
-			$extras[] = 'director_email | ' . $director_email;
-		}
-
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 		wp_send_json_success(
 			array(
 				'fields' => array(
 					'state'                          => $matched_name,
-<<<<<<< HEAD
 					'name'                           => $matched_name . ' NICA',
 					'short_name'                     => ( '' !== $abbr ? $abbr : $matched_name ) . ' NICA',
 					'state_abbr'                     => $abbr,
-=======
-					'name'                           => $matched_name . ' Cycling League',
-					'state_abbr'                     => $abbr,
-					'fundraiseup_id'                 => $fru_id,
-					'donate_url'                     => NLD_Util::clean_url( $str( 'league_donation_url' ) ),
-					'site_url'                       => NLD_Util::clean_url( $str( 'league_site_url' ) ),
-					'events_url'                     => NLD_Util::clean_url( $str( 'league_events_url' ) ),
-					'handbook_url'                   => $handbook_url,
-					'handbook_cover'                 => $handbook_cover,
-					'email'                          => $contact_email,
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 					'primary_color'                  => NLD_Util::clean_hex( $str( 'league_color_1' ) ),
 					'secondary_color'                => NLD_Util::clean_hex( $str( 'league_color_2' ) ),
 					'tertiary_color'                 => NLD_Util::clean_hex( $str( 'league_color_3' ) ),
@@ -864,19 +554,13 @@ final class NLD_Profile {
 					'instagram'                      => NLD_Util::clean_url( $str( 'league_instagram' ) ),
 					'linkedin'                       => NLD_Util::clean_url( $str( 'league_linkedin' ) ),
 					'youtube'                        => NLD_Util::clean_url( $str( 'league_youtube' ) ),
-<<<<<<< HEAD
 					'fundraiseup_id' 				 => $fru_id
-=======
-					'season'                         => $league_season,
-					'staff_debug' => $staff_debug,
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 				),
 				'extras' => $extras,
 			)
 		);
 	}
 
-<<<<<<< HEAD
 	private static function state_abbr( $name ) {
 		$map = array(
 			'Alabama' => 'AL', 'Alaska' => 'AK', 'Arizona' => 'AZ', 'Arkansas' => 'AR', 'California' => 'CA',
@@ -898,35 +582,6 @@ final class NLD_Profile {
 			}
 		}
 		return '';
-=======
-	/** [league_handbook width="220" align="center" class="my-class" alt="League Handbook"] */
-	public static function render_handbook( $atts ) {
-		$a   = shortcode_atts( array( 'width' => '', 'height' => '', 'class' => '', 'alt' => '', 'align' => '' ), $atts, 'league_handbook' );
-		$src = self::logo_url( 'handbook_cover' );
-		if ( '' === $src ) {
-			return '';
-		}
-
-		$alt   = '' !== $a['alt'] ? $a['alt'] : trim( (string) self::get( 'name' ) . ' League Handbook' );
-		$align = strtolower( $a['align'] );
-		$style = array(
-			'center' => 'display:block;margin-left:auto;margin-right:auto;',
-			'left'   => 'float:left;margin:0 1em 1em 0;',
-			'right'  => 'float:right;margin:0 0 1em 1em;',
-		);
-
-		$img = '<img src="' . esc_url( $src ) . '" alt="' . esc_attr( $alt ) . '"'
-			. ( '' !== $a['class'] ? ' class="' . esc_attr( $a['class'] ) . '"' : '' )
-			. ( '' !== $a['width'] ? ' width="' . (int) $a['width'] . '"' : '' )
-			. ( '' !== $a['height'] ? ' height="' . (int) $a['height'] . '"' : '' )
-			. ( isset( $style[ $align ] ) ? ' style="' . $style[ $align ] . '"' : '' )
-			. ' loading="lazy" />';
-
-		$href = trim( (string) self::get( 'handbook_url' ) );
-		return '' !== $href
-			? '<a href="' . esc_url( $href ) . '" target="_blank" rel="noopener noreferrer">' . $img . '</a>'
-			: $img;
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 	}
 
 	/* ------------------------------------------------------------ admin page */
@@ -995,18 +650,7 @@ final class NLD_Profile {
 				$out[ 'role_' . $r ] = $c;
 			}
 		}
-<<<<<<< HEAD
 		$out['fundraiseup_id'] = isset( $in['fundraiseup_id'] ) ? strtoupper( preg_replace( '/[^A-Za-z0-9]/', '', (string) $in['fundraiseup_id'] ) ) : '';
-=======
-		foreach ( self::hidden_keys() as $hk ) {
-			if ( ! isset( $in[ $hk ] ) || '' === trim( (string) $in[ $hk ] ) ) {
-				continue;
-			}
-			$out[ $hk ] = 'fundraiseup_id' === $hk
-				? strtoupper( preg_replace( '/[^A-Za-z0-9]/', '', (string) $in[ $hk ] ) )
-				: NLD_Util::clean_url( $in[ $hk ] );
-		}
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 		$out['custom_tokens']  = isset( $in['custom_tokens'] ) ? sanitize_textarea_field( $in['custom_tokens'] ) : '';
 		$out['output_css']     = empty( $in['output_css'] ) ? '0' : '1';
 		$out['replace_titles'] = empty( $in['replace_titles'] ) ? '0' : '1';
@@ -1076,13 +720,7 @@ final class NLD_Profile {
 		echo '<p>Fill this in once per league. Everything below becomes a token you can type anywhere on the site, for example <code>[league_name]</code>, so a new league never needs a find-and-replace.</p>';
 		echo '<form method="post" action="options.php">';
 		settings_fields( 'nld_profile_group' );
-<<<<<<< HEAD
 		echo '<input type="hidden" id="nld-p-fundraiseup_id" name="' . esc_attr( $opt . '[fundraiseup_id]' ) . '" value="' . esc_attr( (string) ( $v['fundraiseup_id'] ?? '' ) ) . '" />';
-=======
-		foreach ( self::hidden_keys() as $hk ) {
-			echo '<input type="hidden" id="nld-p-' . esc_attr( $hk ) . '" name="' . esc_attr( $opt . '[' . $hk . ']' ) . '" value="' . esc_attr( (string) ( $v[ $hk ] ?? '' ) ) . '" />';
-		}
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 		foreach ( self::fields() as $group => $rows ) {
 			echo '<h2>' . esc_html( $group ) . '</h2><table class="form-table" role="presentation">';
 			$locked = in_array( $group, array( 'Logos', 'Resources' ), true ) ? ' readonly aria-readonly="true"' : '';
@@ -1098,11 +736,7 @@ final class NLD_Profile {
 				} elseif ( 'color' === $kind ) {
 					echo '<input type="text" class="nld-color" data-key="' . esc_attr( str_replace( '_color', '', $k ) ) . '" id="' . esc_attr( $id ) . '" name="' . esc_attr( $opt . '[' . $k . ']' ) . '" value="' . esc_attr( (string) $val ) . '" />';
 				} else {
-<<<<<<< HEAD
 					echo '<input type="text" class="regular-text" id="' . esc_attr( $id ) . '" name="' . esc_attr( $opt . '[' . $k . ']' ) . '" value="' . esc_attr( (string) $val ) . '" placeholder="' . esc_attr( $ph ) . '"' . ( 'email' === $kind ? ' inputmode="email"' : '' ) . ' />';
-=======
-					echo '<input type="text" class="regular-text" id="' . esc_attr( $id ) . '" name="' . esc_attr( $opt . '[' . $k . ']' ) . '" value="' . esc_attr( (string) $val ) . '" placeholder="' . esc_attr( $ph ) . '"' . ( 'email' === $kind ? ' inputmode="email"' : '' ) . $locked . ' />';
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 					if ( 'state' === $k ) {
 						echo ' <button type="button" class="button" id="nld-hubdb-fill">Fill from HubSpot</button> <span id="nld-hubdb-status" class="description"></span>';
 					}
@@ -1182,12 +816,7 @@ final class NLD_Profile {
 
 		foreach (
 			array_merge(
-<<<<<<< HEAD
 				array( 'fundraiseup_id', 'custom_tokens', 'output_css', 'replace_titles' ),
-=======
-				self::hidden_keys(),
-				array( 'custom_tokens', 'output_css', 'replace_titles' ),
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 				array_map(
 					function ( $r ) {
 						return 'role_' . $r;
@@ -1247,12 +876,7 @@ final class NLD_Profile {
 		}
 		foreach (
 			array_merge(
-<<<<<<< HEAD
 				array( 'fundraiseup_id', 'custom_tokens', 'output_css', 'replace_titles' ),
-=======
-				self::hidden_keys(),
-				array( 'custom_tokens', 'output_css', 'replace_titles' ),
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 				array_map(
 					function ( $r ) {
 						return 'role_' . $r;

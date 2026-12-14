@@ -3,7 +3,6 @@
      --nld-accent      the league color itself (outlines, highlights, pins, underlines)
      --nld-dark        a deep shade of it (date tiles, event cards, page header, headings)
    To pin a shade for one league:  .nld-teams, .nld-results-wrap { --nld-dark: #212d52; } */
-<<<<<<< HEAD
 .nld-results-wrap,
 .nld-spons,
 .nld-crew,
@@ -12,13 +11,6 @@
 .nld-events-wrap,
 .nld-single,
 .nld-card,
-=======
-
-.nld-spons,
-.nld-teams,
-.nld-modal,
-.nld-single,
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 .nld-popup {
   --nld-accent: var(--leaguePrimaryColor, #3272b8);
   --nld-dark: #212d52;
@@ -30,18 +22,12 @@
 @supports (color: color-mix(in srgb, red 50%, blue)) {
   .nld-results-wrap,
   .nld-spons,
-<<<<<<< HEAD
   .nld-crew,
   .nld-teams,
   .nld-modal,
   .nld-events-wrap,
   .nld-single,
   .nld-card,
-=======
-  .nld-teams,
-  .nld-modal,
-  .nld-single,
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
   .nld-popup {
     --nld-dark: color-mix(in srgb, var(--nld-accent) 42%, #0b1020);
     --nld-accent-ink: color-mix(in srgb, var(--nld-accent) 60%, #000);
@@ -116,14 +102,8 @@
   color: var(--nld-dir-ink) !important;
 }
 .nld-spon__tier {
-<<<<<<< HEAD
   font-weight: 800;
   color: #9aa0ad !important;
-=======
-  color: #ccc !important;
-  font-family: 'Metric Black' !important;
-  margin-top: -10px !important;
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 }
 a.nld-spon:hover .nld-spon__logo {
   opacity: 0.8;
@@ -209,7 +189,6 @@ a.nld-spon:hover .nld-spon__logo {
 }
 
 /* ---------- Staff: circles with a pop-up bio ---------- */
-<<<<<<< HEAD
 .nld-crew {
   margin: 2em 0;
 }
@@ -596,520 +575,6 @@ button.nld-crew__open:focus-visible {
   .nld-teams--nomap .nld-tlist__li {
     break-inside: avoid;
   }
-=======
-
-.nica-staff-grid {
-	display: grid;
-	grid-template-columns: repeat(4, 1fr);
-	gap: 1.5rem 2rem;
-	max-width: 1000px !important;
-	margin: 0 auto;
-}
-
-@media (max-width: 900px) {
-	.nica-staff-grid {
-		grid-template-columns: repeat(2, 1fr);
-	}
-}
-
-@media (max-width: 560px) {
-	.nica-staff-grid {
-		grid-template-columns: 1fr;
-	}
-}
-
-.nica-staff-card {
-	cursor: pointer;
-}
-
-.nica-staff-img-wrap {
-	border-radius: 100%;
-	overflow: hidden;
-	aspect-ratio: 1 / 1;
-	background: #f0f0f0;
-	max-width: 11em;
-	width: 100%;
-	margin: 0 auto 0.75rem;
-	box-shadow: 4px 4px 0px 0px var(--leaguePrimaryColor) !important;
-}
-
-.nica-staff-img-wrap img {
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-	display: block;
-	transition: transform 0.3s ease;
-}
-
-.nica-staff-card:hover .nica-staff-img-wrap img {
-	transform: scale(1.03);
-}
-
-.nica-staff-placeholder {
-	width: 100%;
-	height: 100%;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	font-size: 3rem;
-	color: #999;
-}
-
-.nica-staff-name {
-	margin: 0 0 0.2em 0.2rem !important;
-	text-align: center;
-	font-size: 1.3em !important;
-}
-
-.nica-staff-job-title,
-.nica-staff-email-link {
-	margin: 0;
-	color: #555;
-	font-size: 0.9rem !important;
-	text-align: center;
-}
-
-.nica-staff-email-link {
-	margin-top: -14px !important;
-}
-
-/* ─── Show More ─── */
-.nica-staff-show-more-wrap {
-	text-align: center;
-	margin-top: 2rem;
-}
-
-.nica-show-more-btn {
-	padding: 0.6rem 1.6rem;
-	cursor: pointer;
-	border: 2px solid var(--leaguePrimaryColor);
-	background: transparent;
-	border-radius: 6px;
-	font-size: 1rem;
-}
-
-/* ─── Modal ─── */
-.nica-staff-modal {
-	display: none;
-	position: fixed;
-	inset: 0;
-	z-index: 9999;
-	align-items: center;
-	justify-content: center;
-}
-
-#nica-modal-name {
-	font-size: 1.8em;
-	text-align: center;
-	margin-top: 0.8em;
-}
-
-#nica-modal-bio,
-#nica-modal-email,
-#nica-modal-title {
-	font-size: 0.95em;
-	text-align: center;
-}
-
-#nica-modal-bio p {
-	line-height: 1.7em !important;
-}
-
-#nica-modal-name,
-#nica-modal-title {
-	margin-bottom: 10px !important;
-}
-
-#nica-modal-email[style*="display: none"],
-#nica-modal-email[style*="display:none"] {
-	display: none !important;
-}
-
-.nica-staff-modal.is-open {
-	display: flex;
-}
-
-.nica-staff-modal-overlay {
-	position: absolute;
-	inset: 0;
-	background: rgba(0, 0, 0, 0.55);
-}
-
-.nica-staff-modal-inner {
-	position: relative;
-	background: #fff;
-	border-radius: 16px;
-	max-width: 800px;
-	width: 90%;
-	max-height: 90vh;
-	overflow: hidden;
-	z-index: 1;
-	padding: 0;
-	opacity: 0;
-	transform: translateY(16px);
-	transition: opacity 0.3s ease, transform 0.3s ease;
-}
-
-.nica-staff-modal.is-open .nica-staff-modal-inner {
-	opacity: 1;
-	transform: translateY(0);
-}
-
-.nica-modal-body {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	padding: 2.5rem 3rem;
-	overflow-y: auto;
-	max-height: 90vh;
-}
-
-.nica-modal-img-col {
-	width: 85%;
-	max-width: 12em;
-	border-radius: 100%;
-	overflow: hidden;
-	flex-shrink: 0;
-	box-shadow: 4px 4px 0px 0px var(--leaguePrimaryColor) !important;
-	aspect-ratio: 1 / 1;
-}
-
-.nica-modal-img-col img {
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-	display: block;
-}
-
-.nica-modal-info-col {
-	width: 100%;
-	text-align: left;
-}
-
-.nica-modal-close {
-	position: absolute;
-	top: 0.85rem;
-	right: 1rem;
-	background: none;
-	border: none;
-	font-size: 1.75rem;
-	cursor: pointer;
-	line-height: 1;
-	z-index: 10;
-	color: #333 !important;
-}
-
-.nica-modal-prev,
-.nica-modal-next {
-	position: fixed;
-	top: 50%;
-	transform: translateY(-50%);
-	background: rgba(255, 255, 255, 0.15);
-	border: none;
-	font-size: 1.75rem;
-	cursor: pointer;
-	padding: 0.5rem 0.75rem;
-	z-index: 10000;
-	color: #333 !important;
-	border-radius: 50%;
-	backdrop-filter: blur(4px);
-}
-
-.nica-modal-prev {
-	left: max(1rem, calc(50% - 460px));
-}
-
-.nica-modal-next {
-	right: max(1rem, calc(50% - 460px));
-}
-
-@media (max-width: 900px) {
-	.nica-modal-prev {
-		left: 0.5rem;
-	}
-	.nica-modal-next {
-		right: 0.5rem;
-	}
-}
-
-.nica-modal-job-title {
-	color: #555;
-	margin: 0.25rem 0;
-}
-
-.nica-modal-email {
-	margin: 0.25rem 0 1rem;
-}
-
-.nica-modal-bio {
-	line-height: 1.7;
-}
-
-.nica-modal-info-col h4,
-.nica-modal-info-col .nica-modal-job-title,
-.nica-modal-info-col .nica-modal-email,
-.nica-modal-info-col .nica-modal-bio {
-	opacity: 0;
-	transform: translateY(10px);
-	transition: opacity 0.3s ease, transform 0.3s ease;
-}
-
-.nica-modal-info-col h4 {
-	transition-delay: 0.15s;
-}
-.nica-modal-info-col .nica-modal-job-title {
-	transition-delay: 0.25s;
-}
-.nica-modal-info-col .nica-modal-email {
-	transition-delay: 0.35s;
-}
-.nica-modal-info-col .nica-modal-bio {
-	transition-delay: 0.45s;
-}
-
-.nica-staff-modal.is-open .nica-modal-info-col h4,
-.nica-staff-modal.is-open .nica-modal-info-col .nica-modal-job-title,
-.nica-staff-modal.is-open .nica-modal-info-col .nica-modal-email,
-.nica-staff-modal.is-open .nica-modal-info-col .nica-modal-bio {
-	opacity: 1;
-	transform: translateY(0);
-}
-
-/* ---------- Teams: map with pop-ups + condensed list ---------- */
-/* ---------- Teams: map with pop-ups + condensed list ---------- */
-.nld-teams {
-	margin: 2em 0;
-}
-
-.nld-teams__layout {
-	display: grid;
-	grid-template-columns: 340px 1fr;
-	border: 1px solid var(--nld-dir-line);
-	border-radius: 14px;
-	overflow: hidden;
-	background: #fff;
-}
-
-.nld-teams--nomap .nld-teams__layout {
-	grid-template-columns: 1fr;
-}
-
-.nld-tlist-wrap {
-	order: -1;
-	border-right: 1px solid var(--nld-dir-line);
-	display: flex;
-	flex-direction: column;
-	max-height: 520px;
-}
-
-.nld-teams--nomap .nld-tlist-wrap {
-	border-right: 0;
-	max-height: none;
-}
-
-.nld-teams__map {
-	height: 520px;
-	width: 100%;
-	background: #dfe6ee;
-	z-index: 0;
-}
-
-/* Desktop: hide mobile toggle button and always show list */
-.nld-teams__toggle {
-	display: none !important;
-}
-
-.nld-tlist {
-	position: relative;
-	list-style: none !important;
-	margin: 0 !important;
-	padding: 0 !important;
-	overflow-y: auto;
-	flex: 1;
-}
-
-.nld-tlist__li {
-	margin: 0;
-	padding: 0;
-	border-bottom: 1px solid var(--nld-dir-line) !important;
-	transition: background-color 0.15s ease;
-}
-
-.nld-tlist__li:last-child {
-	border-bottom: 0;
-}
-
-.nld-tlist__li::marker {
-	content: none;
-}
-
-.nld-tlist__item {
-	width: 100%;
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 0.75rem;
-	margin: 0;
-	padding: 13px 16px 13px 14px;
-	background: transparent;
-	border: 0;
-	border-left: 4px solid transparent;
-	color: var(--nld-dark) !important;
-	font: inherit;
-	text-align: left;
-	cursor: pointer;
-	transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.nld-tlist__item:hover {
-	background: color-mix(in srgb, var(--nld-accent) 10%, #fff);
-}
-
-.nld-tlist__item.is-active,
-.nld-tlist__li.is-expanded .nld-tlist__item {
-	border-left-color: var(--nld-accent);
-	background: color-mix(in srgb, var(--nld-accent) 12%, #fff);
-}
-
-.nld-tlist__item:focus,
-.nld-teams__toggle:focus {
-	outline: none !important;
-	box-shadow: none !important;
-}
-
-.nld-tlist__item:focus-visible,
-.nld-teams__toggle:focus-visible {
-	outline: 2px solid var(--nld-accent) !important;
-	outline-offset: -2px;
-}
-
-.nld-tlist__head {
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-}
-
-.nld-tlist__name {
-  font-size: 0.9em !important;
-	font-weight: 600;
-	line-height: 1.25;
-	overflow-wrap: anywhere;
-}
-
-.nld-tlist__meta {
-	font-size: 0.82em;
-	color: #6a7080 !important;
-}
-
-.nld-tlist__chev {
-	font-size: 0.85rem;
-	color: #6a7080;
-	transition: transform 0.2s ease, color 0.2s ease;
-	flex-shrink: 0;
-}
-
-.nld-tlist__item:hover .nld-tlist__chev,
-.nld-tlist__li.is-expanded .nld-tlist__chev {
-	color: var(--nld-accent);
-}
-
-.nld-tlist__li.is-expanded .nld-tlist__chev {
-	transform: rotate(180deg);
-}
-
-.nld-tlist__detail {
-	padding: 0 16px 14px 18px;
-}
-
-.nld-teams.is-js .nld-tlist__detail {
-	display: none;
-}
-
-.nld-teams.is-js .nld-tlist__li.is-expanded .nld-tlist__detail {
-	display: block;
-}
-
-/* Don't repeat team name or city/season inside the expanded list drawer (keep them in map popups) */
-.nld-tlist__detail .nld-tpop__name,
-.nld-tlist__detail .nld-tpop__meta {
-	display: none;
-}
-
-/* Mobile-only collapsible list below map */
-@media (max-width: 768px) {
-	.nld-teams__layout {
-		grid-template-columns: 1fr;
-		border: 0;
-		border-radius: 0;
-		overflow: visible;
-		background: transparent;
-	}
-
-	.nld-teams__map {
-		height: 340px;
-		border-radius: 12px;
-		border: 1px solid var(--nld-dir-line);
-	}
-
-	.nld-tlist-wrap {
-		order: 1;
-		border-right: 0;
-		max-height: none;
-		margin-top: 12px;
-	}
-
-	.nld-teams__toggle {
-		display: flex !important;
-		align-items: center;
-		justify-content: center;
-		width: 100%;
-		min-height: 46px;
-		margin: 0;
-		padding: 8px 18px;
-		border: 2px solid var(--nld-accent);
-		border-radius: 999px;
-		background: #fff;
-		color: var(--nld-accent-ink) !important;
-		font: inherit;
-		font-weight: 600;
-    font-size: .85em !important;
-    text-transform: uppercase;
-		cursor: pointer;
-	}
-
-	.nld-teams__toggle:hover {
-		background: color-mix(in srgb, var(--nld-accent) 12%, #fff);
-	}
-
-  .nld-tlist__item,
-  .nld-teams__toggle {
-    -webkit-tap-highlight-color: transparent;
-  }
-
-	.nld-teams.is-js .nld-tlist {
-		display: none;
-		border: 1px solid var(--nld-dir-line) !important;
-		border-radius: 12px;
-		margin-top: 10px !important;
-		max-height: 380px;
-		overflow-y: auto;
-		background: #fff;
-	}
-
-	.nld-teams.is-js .nld-tlist-wrap.is-open .nld-tlist {
-		display: block;
-	}
-
-	.nld-teams--nomap .nld-teams__toggle {
-		display: none !important;
-	}
-
-	.nld-teams--nomap.is-js .nld-tlist {
-		display: block;
-		margin-top: 0;
-		max-height: none;
-	}
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 }
 
 /* the team card: used in the map pop-up and in the list for teams without a pin */
@@ -1119,7 +584,6 @@ button.nld-crew__open:focus-visible {
   text-align: left;
 }
 .nld-tpop__logo {
-<<<<<<< HEAD
   display: block;
   max-width: 120px;
   max-height: 70px;
@@ -1127,15 +591,6 @@ button.nld-crew__open:focus-visible {
   height: auto;
   object-fit: contain;
   margin: 0 0 8px;
-=======
-  display: block !important;
-  max-width: 120px !important;
-  max-height: 70px;
-  width: auto;
-  height: auto !important;
-  object-fit: contain;
-  margin: 5px 0 !important;
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 }
 .nld-tpop__name {
   font-weight: 900;
@@ -1162,12 +617,6 @@ button.nld-crew__open:focus-visible {
   font-size: 0.9em;
   color: var(--nld-dark) !important;
   overflow-wrap: anywhere;
-<<<<<<< HEAD
-=======
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 }
 .nld-tpop__contact div {
   color: var(--nld-dark) !important;
@@ -1432,7 +881,6 @@ a.nld-btn--outline:not([target])::after {
 } /* same-site link: arrow right; new-tab link: arrow up-right */
 
 /* ---------- Event cards ([league-events]) ---------- */
-<<<<<<< HEAD
 .nld-events-wrap,
 .nld-single,
 .nld-card {
@@ -1606,248 +1054,6 @@ a.nld-btn--outline:not([target])::after {
 .nld-btn:focus-visible {
   outline: 3px solid var(--nld-accent);
   outline-offset: 2px;
-=======
-
-.nld-events-wrap {
-	--nld-ev-accent: var(--leaguePrimaryColor, #212d52);
-	--nld-ev-accent-ink: #ffffff;
-	--nld-ev-card-bg: #ffffff;
-	--nld-ev-card-border: #e3e6eb;
-	--nld-ev-ink: #14181f;
-	--nld-ev-muted: #5b6472;
-	--nld-ev-badge-bg: var(--leagueAccentColor, #f5a623);
-	--nld-ev-badge-ink: #ffffff;
-	--nld-ev-btn-bg: var(--leagueAccentColor, #f5a623);
-	--nld-ev-btn-ink: #ffffff;
-	--nld-ev-radius: 12px;
-	color: var(--nld-ev-ink);
-}
-
-.nld-filters {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 10px;
-	margin: 1.25em 0 1.5em;
-}
-
-.nld-filters .nld-filter {
-	appearance: none;
-	cursor: pointer;
-	min-height: 38px;
-	padding: 8px 18px;
-	margin: 0;
-	border-radius: 999px;
-	border: 1.5px solid var(--nld-ev-accent);
-	background: #ffffff;
-	color: var(--nld-ev-accent);
-	font: inherit;
-	font-size: 0.85rem;
-	font-weight: 700;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	line-height: 1.2;
-	transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-.nld-filters .nld-filter:hover {
-	background: color-mix(in srgb, var(--nld-ev-accent) 8%, #ffffff);
-}
-
-.nld-filters .nld-filter[aria-pressed="true"],
-.nld-filters .nld-filter.is-active {
-	background: var(--nld-ev-accent);
-	border-color: var(--nld-ev-accent);
-	color: var(--nld-ev-accent-ink);
-}
-
-.nld-filters .nld-filter:focus-visible,
-.nld-btn:focus-visible {
-	outline: 3px solid var(--nld-ev-badge-bg);
-	outline-offset: 2px;
-}
-
-.nld-events {
-	--nld-cols: 3;
-	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 24px;
-	margin: 1.25em 0 0;
-	align-items: stretch;
-}
-
-@media (max-width: 960px) {
-	.nld-events {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 20px;
-	}
-}
-
-@media (max-width: 640px) {
-	.nld-events {
-		grid-template-columns: minmax(0, 1fr);
-		gap: 16px;
-	}
-}
-
-.nld-card[hidden],
-.nld-events-none[hidden],
-.nld-share,
-.nld-share-wide,
-[data-nld-share] {
-	display: none !important;
-}
-
-.nld-events-none,
-.nld-events-empty {
-	padding: 1.5em;
-	background: #f4f6f9;
-	border-radius: var(--nld-ev-radius);
-	text-align: center;
-	margin-top: 1.25em;
-}
-
-.nld-events .nld-card {
-	box-sizing: border-box;
-	display: flex;
-	flex-direction: column;
-	justify-content: space-between;
-	gap: 14px;
-	margin: 0 !important;
-	padding: 2.5em !important;
-	border: 1px solid var(--nld-ev-card-border);
-	border-radius: var(--nld-ev-radius);
-	background: var(--nld-ev-card-bg);
-	color: var(--nld-ev-ink);
-	box-shadow: 0 2px 10px rgba(20, 24, 31, 0.03);
-}
-
-.nld-card__body {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-}
-
-.nld-card__top {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-}
-
-.nld-events .nld-card .nld-card__date,
-.nld-events .nld-card .nld-card__where,
-.nld-events .nld-card .nld-card__where a {
-	color: var(--nld-ev-muted) !important;
-}
-
-.nld-events .nld-card .nld-card__title,
-.nld-events .nld-card .nld-card__title a {
-	color: var(--nld-ev-ink) !important;
-  text-transform: none;
-  margin: 0;
-}
-
-.nld-card__date {
-	margin: 0;
-	font-size: 1em;
-	text-transform: uppercase;
-}
-
-.nld-card__where {
-	display: flex;
-	align-items: flex-start;
-	gap: 7px;
-	margin: 0;
-	font-size: 0.92rem;
-	line-height: 1.35;
-}
-
-.nld-card__where svg {
-	flex: 0 0 auto;
-	width: 15px;
-	height: 15px;
-	margin-top: 2px;
-	color: var(--nld-ev-muted);
-}
-
-.nld-card__where a {
-	text-decoration: none !important;
-}
-
-.nld-card__where a:hover {
-	text-decoration: underline !important;
-	text-underline-offset: 3px;
-}
-
-.nld-card__title {
-	margin: 4px 0 2px;
-	font-size: 1.35rem;
-	font-weight: 800;
-	line-height: 1.2;
-	overflow-wrap: anywhere;
-}
-
-.nld-card__title a {
-	text-decoration: none !important;
-}
-
-.nld-card__title a:hover {
-	text-decoration: underline !important;
-	text-underline-offset: 4px;
-}
-
-.nld-card__badges,
-.nld-badges {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 6px;
-	margin: 2px 0;
-}
-
-.nld-card__badges {
-  margin-top: 0.5em;
-}
-
-.nld-badge {
-	display: inline-flex;
-	align-items: center;
-	padding: 3px 10px !important;
-	border-radius: 6px;
-	background: var(--nld-ev-badge-bg);
-	color: var(--nld-ev-badge-ink) !important;
-	font-size: 0.75rem !important;
-	letter-spacing: 0.03em;
-	line-height: 1.3 !important;
-	text-transform: capitalize;
-  font-family: 'Libre Franklin Bold', sans-serif;
-  width: fit-content;
-}
-
-.nld-card__address {
-	margin: 2px 0 0;
-	font-size: 0.9rem;
-	line-height: 1.4;
-	color: var(--nld-ev-accent);
-}
-
-.nld-card__buttons,
-.nld-card__actions {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 10px;
-	margin-top: 8px;
-}
-
-.nld-card .nld-btn {
-	background: var(--nld-ev-btn-bg) !important;
-	color: var(--nld-ev-btn-ink) !important;
-	font-size: 0.82rem !important;
-}
-
-.nld-card .nld-btn:hover {
-	filter: brightness(0.94);
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 }
 
 /* ---------- Event page ---------- */
@@ -1899,11 +1105,7 @@ a.nld-btn--outline:not([target])::after {
   display: flex;
   align-items: center;
   gap: 8px;
-<<<<<<< HEAD
   margin: 4px 0;
-=======
-  margin: 8px 0;
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
   font-size: 1.1em;
   color: #fff;
 }
@@ -1914,11 +1116,7 @@ a.nld-btn--outline:not([target])::after {
 .nld-single__wrap {
   max-width: 1100px;
   margin: 0 auto;
-<<<<<<< HEAD
   padding: 24px 20px 56px;
-=======
-  padding: 56px 20px;
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 }
 .nld-back {
   margin: 0 0 12px;
@@ -1943,24 +1141,11 @@ a.nld-btn--outline:not([target])::after {
 }
 .nld-h2 {
   margin: 0 0 12px;
-<<<<<<< HEAD
   font-size: 1.5em;
 }
 .nld-description {
   line-height: 1.65;
 }
-=======
-}
-.nld-description p {
-  line-height: 1.65;
-}
-
-.nld-description ol, .nld-description ul {
-    list-style: inherit;
-    margin-left: 2em;
-}
-
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
 .nld-panel {
   background: var(--nld-soft);
   border-radius: var(--nld-radius);
@@ -2041,121 +1226,3 @@ a.nld-btn--outline:not([target])::after {
   ) !important;
   transform: translateY(-1px);
 }
-<<<<<<< HEAD
-=======
-
-/* ==========================================================================
-   NLD Contact Form ([league-contact-form])
-   ========================================================================== */
-.nld-contact-wrap {
-	width: 100%;
-	margin: 1.5rem 0;
-}
-
-.nld-hp-field {
-	position: absolute;
-	left: -9999px;
-	width: 1px;
-	height: 1px;
-	overflow: hidden;
-}
-
-.nld-contact-notice {
-	padding: 0.9rem 1.1rem;
-	margin-bottom: 1.25rem;
-	border-radius: 6px;
-	font-size: 0.95rem;
-	font-weight: 500;
-}
-
-.nld-contact-notice--success {
-	background-color: #ecfdf5;
-	border: 1px solid #10b981;
-	color: #065f46;
-}
-
-.nld-contact-notice--error {
-	background-color: #fef2f2;
-	border: 1px solid #ef4444;
-	color: #991b1b;
-}
-
-.nld-contact-form .nld-field-group {
-	border: 0;
-	padding: 0;
-	margin: 0 0 1.35rem;
-}
-
-.nld-contact-form .nld-label {
-	display: block;
-	font-weight: 700;
-	font-size: 0.95rem;
-	margin-bottom: 0.45rem;
-	color: inherit;
-  font-family: 'Libre Franklin Bold', sans-serif !important;
-  letter-spacing: normal;
-}
-
-.nld-contact-form .nld-req {
-	color: #d63638;
-	margin-left: 2px;
-}
-
-.nld-contact-form .nld-name-row {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 1rem;
-	max-width: 640px;
-}
-
-.nld-contact-form .nld-field-half {
-	max-width: 640px;
-}
-
-.nld-contact-form .nld-sub-label {
-	display: block;
-	font-size: 0.8rem;
-	opacity: 0.75;
-	margin-top: 0.3rem;
-}
-
-.nld-contact-form input[type="text"],
-.nld-contact-form input[type="email"],
-.nld-contact-form textarea {
-	width: 100%;
-	box-sizing: border-box;
-	padding: 0.65rem 0.8rem;
-	border: 1px solid #cbd5e1;
-	border-radius: 4px;
-	font-family: inherit;
-	font-size: 1rem;
-	line-height: 1.4;
-	background-color: #ffffff;
-	color: #1e293b;
-	transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.nld-contact-form input[type="text"]:focus,
-.nld-contact-form input[type="email"]:focus,
-.nld-contact-form textarea:focus {
-	outline: none;
-	border-color: var(--leaguePrimaryColor, #395382);
-	box-shadow: 0 0 0 3px color-mix(in srgb, var(--leaguePrimaryColor, #395382) 18%, transparent);
-}
-
-.nld-contact-form .nld-field-actions {
-	margin-top: 0.5rem;
-}
-
-.nld-contact-form .leagueprimarybtn {
-	cursor: pointer;
-	border: none;
-}
-
-@media (max-width: 600px) {
-	.nld-contact-form .nld-name-row {
-		grid-template-columns: 1fr;
-		gap: 0.85rem;
-	}
-}
->>>>>>> 48e9f57 (Update plugin to v0.6.3)
