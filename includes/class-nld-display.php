@@ -18,6 +18,9 @@ final class NLD_Display {
 		add_shortcode( 'league-teams', array( __CLASS__, 'teams' ) );
 		add_shortcode( 'league-staff', array( __CLASS__, 'staff' ) );
 		add_shortcode( 'league-sponsors', array( __CLASS__, 'sponsors' ) );
+		add_shortcode( 'league-contact-form', array( __CLASS__, 'render_contact_form' ) );
+		add_shortcode( 'season_timeline', array( __CLASS__, 'render_season_timeline' ) );
+		add_action( 'template_redirect', array( __CLASS__, 'handle_contact_form' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'maybe_enqueue' ) );
 	}
 
@@ -101,7 +104,10 @@ final class NLD_Display {
 		if ( ! $list ) {
 			return '<div class="nld-events-empty">' . esc_html( 'past' === $show ? 'No past events yet.' : 'No upcoming events right now. Check back soon.' ) . '</div>';
 		}
-		$cards = '';
+
+		$pin_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-5.35 7-11a7 7 0 1 0-14 0c0 5.65 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+		$cards   = '';
+
 		foreach ( $list as $e ) {
 			if ( '' !== $e['event_type'] ) {
 				$types[ $e['event_type_slug'] ] = $e['event_type'];
@@ -111,15 +117,39 @@ final class NLD_Display {
 			$url   = NLD_Pages::url( $e['id'] );
 			$btns  = NLD_Pages::buttons_html( $e );
 			if ( '' !== $url ) {
-				$btns .= '<a class="nld-btn nld-btn--outline" href="' . esc_url( $url ) . '">Learn More</a>';
+				$btns .= '<a class="nld-btn nld-btn--outline leaguePrimaryBtn" href="' . esc_url( $url ) . '">View Details</a>';
 			}
+
+			$date_label = self::format_event_date_smart( $e['start_date'], $e['end_date'], $today );
+			$dist_label = NLD_Pages::is_past( $e ) ? '' : self::event_distance_label( $e['start_date'], $today );
+
+			$badges = '';
+			if ( '' !== $e['event_type'] ) {
+				$badges .= '<span class="nld-badge">' . esc_html( $e['event_type'] ) . '</span>';
+			}
+			if ( '' !== $dist_label ) {
+				$badges .= '<span class="nld-badge nld-badge--distance">' . esc_html( $dist_label ) . '</span>';
+			}
+
+			$where_html = '';
+			if ( '' !== $where ) {
+				$where_text = '' !== $maps
+					? '<a href="' . esc_url( $maps ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $where ) . '</a>'
+					: esc_html( $where );
+				$where_html = '<div class="nld-card__where">' . $pin_svg . '<span>' . $where_text . '</span></div>';
+			}
+
 			$cards .= '<article class="nld-card' . ( NLD_Pages::is_past( $e ) ? ' nld-card--past' : '' ) . '" data-type="' . esc_attr( $e['event_type_slug'] ) . '">'
-				. '<div class="nld-card__top"><div class="nld-card__date">' . esc_html( NLD_Util::format_dates( $e['start_date'], $e['end_date'] ) ) . '</div>'
-				. ( '' !== $e['event_type'] ? '<span class="nld-badge">' . esc_html( $e['event_type'] ) . '</span>' : '' ) . '</div>'
+				. '<div class="nld-card__body">'
+				. '<div class="nld-card__date">' . esc_html( $date_label ) . '</div>'
+				. ( '' !== $badges ? '<div class="nld-card__badges">' . $badges . '</div>' : '' )
 				. '<h3 class="nld-card__title">' . self::title_html( $e ) . '</h3>'
-				. ( '' !== $where ? '<div class="nld-card__where">' . ( '' !== $maps ? '<a href="' . esc_url( $maps ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $where ) . '</a>' : esc_html( $where ) ) . '</div>' : '' )
-				. ( '' !== $btns ? '<div class="nld-card__buttons">' . $btns . '</div>' : '' ) . '</article>';
+				. $where_html
+				. '</div>'
+				. ( '' !== $btns ? '<div class="nld-card__buttons">' . $btns . '</div>' : '' )
+				. '</article>';
 		}
+
 		$out = '<div class="nld-events-wrap" data-nld-events>';
 		if ( 'no' !== strtolower( trim( $a['filter'] ) ) && count( $types ) > 1 ) {
 			$out .= '<div class="nld-filters" role="group" aria-label="Filter events by type"><button type="button" class="nld-filter" data-type="" aria-pressed="true">All</button>';
@@ -129,6 +159,57 @@ final class NLD_Display {
 			$out .= '</div>';
 		}
 		return $out . '<div class="nld-events" style="--nld-cols:' . (int) $columns . '">' . $cards . '</div><div class="nld-events-none" hidden>No events of this type.</div></div>';
+	}
+
+	private static function format_event_date_smart( string $start_date, string $end_date, string $today_ymd ): string {
+		$tz    = wp_timezone();
+		$today = date_create_immutable( $today_ymd, $tz );
+		$start = date_create_immutable( substr( $start_date, 0, 10 ), $tz );
+		if ( ! $start ) {
+			return strtoupper( $start_date );
+		}
+
+		$end       = ( '' !== $end_date && strlen( $end_date ) >= 10 ) ? date_create_immutable( substr( $end_date, 0, 10 ), $tz ) : null;
+		$days_away = $today ? (int) floor( ( $start->setTime( 0, 0 )->getTimestamp() - $today->setTime( 0, 0 )->getTimestamp() ) / DAY_IN_SECONDS ) : 0;
+		$same_year = $today ? ( $start->format( 'Y' ) === $today->format( 'Y' ) ) : true;
+
+		// Show year when > 12 months out, or in a different year when not already clearly near-term
+		$show_year   = ( $days_away > 365 ) || ( ! $same_year && $days_away > 180 );
+		$year_suffix = $show_year ? ', ' . $start->format( 'Y' ) : '';
+
+		if ( $end && $end->format( 'Y-m-d' ) !== $start->format( 'Y-m-d' ) ) {
+			if ( $start->format( 'Y-m' ) === $end->format( 'Y-m' ) ) {
+				return strtoupper( $start->format( 'F j' ) . ' - ' . $end->format( 'j' ) . $year_suffix );
+			}
+			$end_year = $show_year ? ', ' . $end->format( 'Y' ) : '';
+			return strtoupper( $start->format( 'F j' ) . $year_suffix . ' - ' . $end->format( 'F j' ) . $end_year );
+		}
+
+		return strtoupper( $start->format( 'F j' ) . $year_suffix );
+	}
+
+	private static function event_distance_label( string $start_date, string $today_ymd ): string {
+		$tz    = wp_timezone();
+		$today = date_create_immutable( $today_ymd, $tz );
+		$start = date_create_immutable( substr( $start_date, 0, 10 ), $tz );
+		if ( ! $today || ! $start ) {
+			return '';
+		}
+
+		$diff_days = (int) round( ( $start->setTime( 0, 0 )->getTimestamp() - $today->setTime( 0, 0 )->getTimestamp() ) / DAY_IN_SECONDS );
+		if ( $diff_days <= 0 ) {
+			return 'Today';
+		}
+		if ( $diff_days < 30 ) {
+			return $diff_days . ( 1 === $diff_days ? ' day' : ' days' );
+		}
+		if ( $diff_days <= 365 ) {
+			$months = max( 1, (int) round( $diff_days / 30 ) );
+			return $months . ( 1 === $months ? ' month' : ' months' );
+		}
+
+		$years = max( 1, (int) round( $diff_days / 365 ) );
+		return $years . ( 1 === $years ? ' year' : ' years' );
 	}
 
 	/* ------------------------------------------------------------ [event-results] */
@@ -187,7 +268,7 @@ final class NLD_Display {
 				. '<div class="nld-result__body"><div class="nld-result__title">' . self::title_html( $e ) . '</div><div class="nld-result__meta">' . esc_html( $dates . ( '' !== $where ? '  ·  ' . $where : '' ) ) . '</div>'
 				. '<div class="nld-result__links">';
 			foreach ( $buttons as $b ) {
-				$out .= '<a class="nld-btn nld-btn--outline" href="' . esc_url( $b[1] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $b[0] ) . '</a>';
+				$out .= '<a class="nld-btn nld-btn--outline leaguePrimaryBtn" href="' . esc_url( $b[1] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $b[0] ) . '</a>';
 			}
 			$out .= '</div></div>';
 			$out .= '</div></article>';
@@ -265,35 +346,91 @@ private static function hubdb_sponsors() {
 
 	public static function staff( $atts ) {
 		self::enqueue();
-		shortcode_atts( array(), $atts, 'league-staff' );
+		$a    = shortcode_atts( array( 'posts_per_page' => 6 ), $atts, 'league-staff' );
 		$rows = self::records( 'nld_staff' );
 		if ( ! $rows ) {
 			return '';
 		}
-		$cards = '';
-		foreach ( $rows as $r ) {
-			$bio  = trim( (string) apply_filters( 'the_content', $r['content'] ) );
-			$face = '<span class="nld-crew__photo">' . ( '' !== $r['photo'] ? '<img src="' . esc_url( $r['photo'] ) . '" alt="" loading="lazy" />' : '' ) . '</span>'
-				. '<span class="nld-crew__name">' . esc_html( $r['name'] ) . '</span>'
-				. ( '' !== $r['title'] ? '<span class="nld-crew__title">' . esc_html( $r['title'] ) . '</span>' : '' );
-			$cards .= '<div class="nld-crew__card" data-name="' . esc_attr( $r['name'] ) . '" data-title="' . esc_attr( $r['title'] ) . '" data-photo="' . esc_attr( $r['photo'] ) . '" data-email="' . esc_attr( sanitize_email( $r['email'] ) ) . '">';
-			if ( '' !== $bio ) {
-				$cards .= '<button type="button" class="nld-crew__open" data-nld-open aria-haspopup="dialog">' . $face . '</button><div class="nld-crew__bio" hidden>' . wp_kses_post( $bio ) . '</div>';
-			} else {
-				$cards .= '<div class="nld-crew__open">' . $face . '</div>';
-			}
-			$cards .= '' !== $r['email'] ? '<div class="nld-crew__mail">' . self::mailto( $r['email'] ) . '</div>' : '';
-			$cards .= '</div>';
-		}
-		return '<div class="nld-crew" data-nld-crew><div class="nld-crew__grid">' . $cards . '</div></div>';
+
+		$limit = (int) $a['posts_per_page'];
+		ob_start();
+		?>
+		<div class="nica-staff-wrapper">
+			<div class="nica-staff-grid" id="nica-staff-grid">
+				<?php
+				foreach ( $rows as $index => $r ) :
+					$name    = (string) $r['name'];
+					$title   = (string) $r['title'];
+					$email   = sanitize_email( (string) $r['email'] );
+					$img_url = (string) $r['photo'];
+					$bio     = trim( (string) apply_filters( 'the_content', $r['content'] ) );
+					$hidden  = ( $limit > 0 && $index >= $limit ) ? ' style="display:none"' : '';
+					?>
+					<div class="nica-staff-card"<?php echo $hidden; ?>
+						data-index="<?php echo (int) $index; ?>"
+						data-name="<?php echo esc_attr( $name ); ?>"
+						data-title="<?php echo esc_attr( $title ); ?>"
+						data-bio="<?php echo esc_attr( wp_kses_post( $bio ) ); ?>"
+						data-email="<?php echo esc_attr( $email ); ?>"
+						data-img="<?php echo esc_url( $img_url ); ?>"
+						data-img-alt="<?php echo esc_attr( $name ); ?>"
+						data-alignment="center">
+
+						<div class="nica-staff-img-wrap">
+							<?php if ( '' !== $img_url ) : ?>
+								<img src="<?php echo esc_url( $img_url ); ?>" alt="<?php echo esc_attr( $name ); ?>" loading="lazy" style="object-position: center;" />
+							<?php else : ?>
+								<img src="https://files.nationalmtb.org/hubfs/Web-Assets/staff-placeholder.jpg" alt="<?php echo esc_attr( $name ); ?>" loading="lazy" />
+							<?php endif; ?>
+						</div>
+
+						<h4 class="nica-staff-name"><?php echo esc_html( $name ); ?></h4>
+						<?php if ( '' !== $title ) : ?>
+							<p class="nica-staff-job-title"><?php echo esc_html( $title ); ?></p>
+						<?php endif; ?>
+						<?php if ( '' !== $email ) : ?>
+							<p class="nica-staff-email-link"><?php echo self::mailto( $email ); ?></p>
+						<?php endif; ?>
+					</div>
+				<?php endforeach; ?>
+			</div>
+
+			<?php if ( $limit > 0 && count( $rows ) > $limit ) : ?>
+				<div class="nica-staff-show-more-wrap">
+					<button type="button" id="nica-show-more-btn" class="nica-show-more-btn" data-limit="<?php echo (int) $limit; ?>">Show More</button>
+				</div>
+			<?php endif; ?>
+		</div>
+
+		<div id="nica-staff-modal" class="nica-staff-modal" role="dialog" aria-modal="true" aria-label="Staff member details">
+			<div class="nica-staff-modal-overlay"></div>
+			<div class="nica-staff-modal-inner">
+				<button type="button" class="nica-modal-close" aria-label="Close">&times;</button>
+				<button type="button" class="nica-modal-prev" aria-label="Previous">&#8592;</button>
+				<button type="button" class="nica-modal-next" aria-label="Next">&#8594;</button>
+				<div class="nica-modal-body">
+					<div class="nica-modal-img-col">
+						<img id="nica-modal-img" src="" alt="" />
+					</div>
+					<div class="nica-modal-info-col">
+						<h4 id="nica-modal-name"></h4>
+						<p id="nica-modal-title" class="nica-modal-job-title"><span></span></p>
+						<p id="nica-modal-email" class="nica-modal-email"><strong class="nica-label">Email:</strong> <span></span></p>
+						<div id="nica-modal-bio" class="nica-modal-bio"></div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<?php
+		return ob_get_clean();
 	}
 
 	/* ------------------------------------------------------------ [league-teams] */
 
-	/** [league-teams per_page="4" map="no" season="Fall" marker="https://..." placeholder="https://..."] */
+	/** [league-teams map="yes" season="Fall" marker="https://..." placeholder="https://..."] */
 	public static function teams( $atts ) {
 		self::enqueue();
-		$a    = shortcode_atts( array( 'map' => 'yes', 'season' => '', 'marker' => '', 'placeholder' => '', 'per_page' => '' ), $atts, 'league-teams' ); // per_page is ignored now (kept so old shortcodes still work)
+		$a    = shortcode_atts( array( 'map' => 'yes', 'season' => '', 'marker' => '', 'placeholder' => '', 'per_page' => '' ), $atts, 'league-teams' );
 		$rows = self::records( 'nld_team' );
 		if ( '' !== trim( $a['season'] ) ) {
 			$want = strtolower( trim( $a['season'] ) );
@@ -312,9 +449,13 @@ private static function hubdb_sponsors() {
 			$meta   = trim( $r['city'] . ( '' !== $r['city'] && '' !== $r['season'] ? ' · ' : '' ) . $r['season'] );
 			$pinned = is_numeric( $r['latitude'] ) && is_numeric( $r['longitude'] );
 			$items .= '<li class="nld-tlist__li"><button type="button" class="nld-tlist__item" data-i="' . (int) $i . '" aria-expanded="false">'
+				. '<span class="nld-tlist__head">'
 				. '<span class="nld-tlist__name">' . esc_html( $r['name'] ) . '</span>'
-				. ( '' !== $meta ? '<span class="nld-tlist__meta">' . esc_html( $meta ) . '</span>' : '' ) . '</button>'
-				. '<div class="nld-tlist__detail">' . self::team_detail( $r, '' !== $r['logo'] ? $r['logo'] : $placeholder, $meta, $pinned ) . '</div></li>';
+				. ( '' !== $meta ? '<span class="nld-tlist__meta">' . esc_html( $meta ) . '</span>' : '' )
+				. '</span>'
+				. '<span class="nld-tlist__chev" aria-hidden="true">&#9662;</span>'
+				. '</button>'
+				. '<div class="nld-tlist__detail">' . self::team_detail( $r, '' !== $r['logo'] ? $r['logo'] : $placeholder, $meta ) . '</div></li>';
 			if ( $pinned ) {
 				$points[] = array( 'i' => (int) $i, 'lat' => (float) $r['latitude'], 'lng' => (float) $r['longitude'], 'name' => $r['name'] );
 			}
@@ -333,13 +474,13 @@ private static function hubdb_sponsors() {
 		$out .= '><div class="nld-teams__layout">'
 			. ( $want_map ? '<div class="nld-teams__map" role="region" aria-label="Map of teams. Each pin opens that team\'s details."></div>' : '' )
 			. '<div class="nld-tlist-wrap">'
-			. '<button type="button" class="nld-teams__toggle" aria-expanded="false" aria-controls="' . esc_attr( $lid ) . '" data-show="Show list (' . count( $rows ) . ' teams)" data-hide="Hide list">Show list (' . count( $rows ) . ' teams)</button>'
+			. '<button type="button" class="nld-teams__toggle" aria-expanded="false" aria-controls="' . esc_attr( $lid ) . '" data-show="Show team list (' . count( $rows ) . ')" data-hide="Hide team list">Show team list (' . count( $rows ) . ')</button>'
 			. '<ul class="nld-tlist" id="' . esc_attr( $lid ) . '">' . $items . '</ul></div></div></div>';
 		return $out;
 	}
 
-	/** One team's details: used in the map pop-up and, for teams without a pin, inline in the list. */
-	private static function team_detail( array $r, $img, $meta, $pinned ) {
+	/** One team's details: used in the map pop-up and inline in the expandable list. */
+	private static function team_detail( array $r, $img, $meta ) {
 		$h = '<div class="nld-tpop">';
 		if ( '' !== $img ) {
 			$h .= '<img class="nld-tpop__logo" src="' . esc_url( $img ) . '" alt="" loading="lazy" />';
@@ -348,16 +489,13 @@ private static function hubdb_sponsors() {
 		if ( '' !== $meta ) {
 			$h .= '<div class="nld-tpop__meta">' . esc_html( $meta ) . '</div>';
 		}
-		if ( '' !== $r['address'] ) {
-			$h .= '<div class="nld-tpop__addr">' . esc_html( $r['address'] ) . '</div>';
-		}
 		foreach ( array( array( 'coach_role', 'coach_name', 'coach_email' ), array( 'coach2_role', 'coach2_name', 'coach2_email' ) ) as $set ) {
 			$mail = self::mailto( $r[ $set[2] ] );
 			if ( '' === $r[ $set[1] ] && '' === $mail ) {
 				continue;
 			}
 			$h .= '<div class="nld-tpop__contact">'
-				. ( '' !== $r[ $set[1] ] ? '<div>' . esc_html( '' !== $r[ $set[0] ] ? $r[ $set[0] ] : 'Coach' ) . ': ' . esc_html( $r[ $set[1] ] ) . '</div>' : '' )
+				. ( '' !== $r[ $set[1] ] ? '<div><strong>' . esc_html( '' !== $r[ $set[0] ] ? $r[ $set[0] ] : 'Coach' ) . ':</strong> ' . esc_html( $r[ $set[1] ] ) . '</div>' : '' )
 				. ( '' !== $mail ? '<div>' . $mail . '</div>' : '' ) . '</div>';
 		}
 		$links = array();
@@ -366,13 +504,260 @@ private static function hubdb_sponsors() {
 				$links[] = '<a href="' . esc_url( $r[ $k ] ) . '" target="_blank" rel="noopener noreferrer">' . $label . '</a>';
 			}
 		}
-		if ( $pinned || '' !== $r['address'] ) {
-			$q       = $pinned ? $r['latitude'] . ',' . $r['longitude'] : $r['address'];
-			$links[] = '<a href="' . esc_url( 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( $q ) ) . '" target="_blank" rel="noopener noreferrer">Directions</a>';
-		}
 		if ( $links ) {
 			$h .= '<div class="nld-tpop__links">' . implode( '', $links ) . '</div>';
 		}
 		return $h . '</div>';
+	}
+
+	public static function render_season_timeline( $atts = array() ) {
+	$a      = shortcode_atts( array( 'season' => '' ), $atts, 'season_timeline' );
+	$raw    = '' !== trim( (string) $a['season'] ) ? $a['season'] : (string) NLD_Profile::get( 'season' );
+	$season = strtolower( trim( $raw ) );
+
+	if ( 'spring' === $season ) {
+		return '<ul class="nld-season-timeline nld-season-timeline--spring">'
+			. '<li><strong>Coach registration opens:</strong> October 1</li>'
+			. '<li><strong>Athlete registration opens:</strong> November 1</li>'
+			. '<li><strong>Pre-season &amp; recruitment:</strong> October 15 – November 30</li>'
+			. '<li><strong>Practices &amp; events start:</strong> December 1</li>'
+			. '<li><strong>Racing:</strong> Late January or early February through June (varies by league)</li>'
+			. '</ul>';
+	}
+
+	return '<ul class="nld-season-timeline nld-season-timeline--fall">'
+		. '<li><strong>Coach registration opens:</strong> March 1</li>'
+		. '<li><strong>Athlete registration opens:</strong> April 1</li>'
+		. '<li><strong>Pre-season &amp; recruitment:</strong> April 1 – June 30</li>'
+		. '<li><strong>Practices &amp; events start:</strong> July 1</li>'
+		. '<li><strong>Racing:</strong> Typically August through November (varies by league)</li>'
+		. '</ul>';
+}
+
+/**
+ * Format event date(s) in ALL CAPS without year unless year clarifies timing.
+ */
+function nld_format_event_date_smart( string $start_date, string $end_date = '' ): string {
+	$tz  = wp_timezone();
+	$now = new DateTimeImmutable( 'now', $tz );
+	$s   = date_create_immutable( $start_date, $tz );
+	if ( ! $s ) {
+		return strtoupper( $start_date );
+	}
+
+	$e = '' !== $end_date ? date_create_immutable( $end_date, $tz ) : null;
+	$days_away = (int) floor( ( $s->setTime( 0, 0 )->getTimestamp() - $now->setTime( 0, 0 )->getTimestamp() ) / DAY_IN_SECONDS );
+
+	// Show year when > 12 months away or when cross-year/future-year context makes it clearer
+	$show_year = ( $days_away > 365 ) || ( (int) $s->format( 'Y' ) !== (int) $now->format( 'Y' ) && $days_away > 180 );
+	$year_suffix = $show_year ? ', ' . $s->format( 'Y' ) : '';
+
+	if ( $e && $e->format( 'Y-m-d' ) !== $s->format( 'Y-m-d' ) ) {
+		if ( $s->format( 'Y-m' ) === $e->format( 'Y-m' ) ) {
+			return strtoupper( $s->format( 'F j' ) . ' - ' . $e->format( 'j' ) . $year_suffix );
+		}
+		$end_year = $show_year ? ', ' . $e->format( 'Y' ) : '';
+		return strtoupper( $s->format( 'F j' ) . $year_suffix . ' - ' . $e->format( 'F j' ) . $end_year );
+	}
+
+	return strtoupper( $s->format( 'F j' ) . $year_suffix );
+}
+
+/**
+ * Relative distance badge (days < 30, months 30-365 days, years > 365 days).
+ */
+function nld_event_distance_label( string $start_date ): string {
+	$tz  = wp_timezone();
+	$now = new DateTimeImmutable( 'today', $tz );
+	$s   = date_create_immutable( $start_date, $tz );
+	if ( ! $s ) {
+		return '';
+	}
+
+	$diff_days = (int) round( ( $s->setTime( 0, 0 )->getTimestamp() - $now->getTimestamp() ) / DAY_IN_SECONDS );
+	if ( $diff_days <= 0 ) {
+		return 'Today';
+	}
+	if ( $diff_days < 30 ) {
+		return $diff_days . ( 1 === $diff_days ? ' day' : ' days' );
+	}
+	if ( $diff_days <= 365 ) {
+		$months = max( 1, (int) round( $diff_days / 30 ) );
+		return $months . ( 1 === $months ? ' month' : ' months' );
+	}
+
+	$years = max( 1, (int) round( $diff_days / 365 ) );
+	return $years . ( 1 === $years ? ' year' : ' years' );
+}
+
+	/**
+	 * Process [league-contact-form] submissions before headers are sent (Post/Redirect/Get).
+	 */
+	public static function handle_contact_form() {
+		if ( is_admin() || 'POST' !== $_SERVER['REQUEST_METHOD'] || ! isset( $_POST['nld_contact_submit'] ) ) {
+			return;
+		}
+
+		$redirect_base = remove_query_arg( array( 'nld_sent', 'nld_err' ) );
+
+		if ( ! isset( $_POST['nld_contact_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nld_contact_nonce'] ) ), 'nld_contact_form_action' ) ) {
+			wp_safe_redirect( add_query_arg( 'nld_err', 'nonce', $redirect_base ) . '#nld-contact-form' );
+			exit;
+		}
+
+		// Honeypot caught a bot — redirect as if successful
+		if ( ! empty( $_POST['nld_website_hp'] ) ) {
+			wp_safe_redirect( add_query_arg( 'nld_sent', '1', $redirect_base ) . '#nld-contact-form' );
+			exit;
+		}
+
+		$first_name = sanitize_text_field( wp_unslash( $_POST['nld_first_name'] ?? '' ) );
+		$last_name  = sanitize_text_field( wp_unslash( $_POST['nld_last_name'] ?? '' ) );
+		$email      = sanitize_email( wp_unslash( $_POST['nld_email'] ?? '' ) );
+		$message    = sanitize_textarea_field( wp_unslash( $_POST['nld_message'] ?? '' ) );
+
+		if ( empty( $first_name ) || empty( $last_name ) || empty( $email ) || ! is_email( $email ) ) {
+			set_transient(
+				'nld_cf_draft_' . wp_hash( $_SERVER['REMOTE_ADDR'] ?? '' ),
+				compact( 'first_name', 'last_name', 'email', 'message' ),
+				60
+			);
+			wp_safe_redirect( add_query_arg( 'nld_err', 'fields', $redirect_base ) . '#nld-contact-form' );
+			exit;
+		}
+
+		$custom_to = sanitize_email( wp_unslash( $_POST['nld_to_override'] ?? '' ) );
+		$recipient = $custom_to ?: sanitize_email( do_shortcode( '[league_email]' ) );
+		if ( empty( $recipient ) || ! is_email( $recipient ) ) {
+			$recipient = get_option( 'admin_email' );
+		}
+
+		$league_name = sanitize_text_field( do_shortcode( '[league_name]' ) ) ?: get_bloginfo( 'name' );
+		$full_name   = trim( $first_name . ' ' . $last_name );
+		$subject     = sprintf( 'New Contact Form Message from %s', $full_name );
+
+		$body  = "You received a new message from the {$league_name} website contact form:\n\n";
+		$body .= "Name: {$full_name}\n";
+		$body .= "Email: {$email}\n\n";
+		$body .= "Message:\n" . ( $message !== '' ? $message : '(No message entered)' ) . "\n";
+
+		$headers = array(
+			'Content-Type: text/plain; charset=UTF-8',
+			sprintf( 'Reply-To: %s <%s>', $full_name, $email ),
+		);
+
+		if ( wp_mail( $recipient, $subject, $body, $headers ) ) {
+			wp_safe_redirect( add_query_arg( 'nld_sent', '1', $redirect_base ) . '#nld-contact-form' );
+		} else {
+			set_transient(
+				'nld_cf_draft_' . wp_hash( $_SERVER['REMOTE_ADDR'] ?? '' ),
+				compact( 'first_name', 'last_name', 'email', 'message' ),
+				60
+			);
+			wp_safe_redirect( add_query_arg( 'nld_err', 'mail', $redirect_base ) . '#nld-contact-form' );
+		}
+		exit;
+	}
+
+	/**
+	 * Render a lightweight, branded contact form that emails [league_email].
+	 * Usage: [league-contact-form button_text="Submit" success_message="Thanks for reaching out!"]
+	 */
+	public static function render_contact_form( $atts ) {
+		$atts = shortcode_atts(
+			array(
+				'button_text'     => 'Submit',
+				'success_message' => 'Thank you! Your message has been sent to our team.',
+				'to'              => '',
+			),
+			$atts,
+			'league-contact-form'
+		);
+
+		$status      = '';
+		$status_type = '';
+		$draft_key   = 'nld_cf_draft_' . wp_hash( $_SERVER['REMOTE_ADDR'] ?? '' );
+		$draft       = get_transient( $draft_key );
+
+		if ( is_array( $draft ) ) {
+			delete_transient( $draft_key );
+		} else {
+			$draft = array();
+		}
+
+		$first_name = $draft['first_name'] ?? '';
+		$last_name  = $draft['last_name'] ?? '';
+		$email      = $draft['email'] ?? '';
+		$message    = $draft['message'] ?? '';
+
+		if ( isset( $_GET['nld_sent'] ) ) {
+			$status      = $atts['success_message'];
+			$status_type = 'success';
+		} elseif ( isset( $_GET['nld_err'] ) ) {
+			$status_type = 'error';
+			$err         = sanitize_key( wp_unslash( $_GET['nld_err'] ) );
+			if ( 'nonce' === $err ) {
+				$status = 'Security check failed. Please refresh the page and try again.';
+			} elseif ( 'fields' === $err ) {
+				$status = 'Please fill out your first name, last name, and a valid email address.';
+			} else {
+				$status = 'Something went wrong sending your message. Please try again or email us directly.';
+			}
+		}
+
+		ob_start();
+		?>
+		<div class="nld-contact-wrap" id="nld-contact-form">
+			<?php if ( $status ) : ?>
+				<div class="nld-contact-notice nld-contact-notice--<?php echo esc_attr( $status_type ); ?>" role="alert">
+					<?php echo esc_html( $status ); ?>
+				</div>
+			<?php endif; ?>
+
+			<form class="nld-contact-form" method="post" action="">
+				<?php wp_nonce_field( 'nld_contact_form_action', 'nld_contact_nonce' ); ?>
+				<?php if ( '' !== trim( $atts['to'] ) ) : ?>
+					<input type="hidden" name="nld_to_override" value="<?php echo esc_attr( sanitize_email( $atts['to'] ) ); ?>">
+				<?php endif; ?>
+
+				<!-- Honeypot anti-spam field -->
+				<div class="nld-hp-field" aria-hidden="true">
+					<label for="nld_website_hp">Website</label>
+					<input type="text" name="nld_website_hp" id="nld_website_hp" tabindex="-1" autocomplete="off">
+				</div>
+
+				<fieldset class="nld-field-group">
+					<legend class="nld-label">Name <span class="nld-req" aria-hidden="true">*</span></legend>
+					<div class="nld-name-row">
+						<div class="nld-sub-field">
+							<input type="text" id="nld_first_name" name="nld_first_name" value="<?php echo esc_attr( $first_name ); ?>" required autocomplete="given-name">
+							<label for="nld_first_name" class="nld-sub-label">First</label>
+						</div>
+						<div class="nld-sub-field">
+							<input type="text" id="nld_last_name" name="nld_last_name" value="<?php echo esc_attr( $last_name ); ?>" required autocomplete="family-name">
+							<label for="nld_last_name" class="nld-sub-label">Last</label>
+						</div>
+					</div>
+				</fieldset>
+
+				<div class="nld-field-group nld-field-half">
+					<label for="nld_email" class="nld-label">Email <span class="nld-req" aria-hidden="true">*</span></label>
+					<input type="email" id="nld_email" name="nld_email" value="<?php echo esc_attr( $email ); ?>" required autocomplete="email">
+				</div>
+
+				<div class="nld-field-group">
+					<label for="nld_message" class="nld-label">Message</label>
+					<textarea id="nld_message" name="nld_message" rows="6"><?php echo esc_textarea( $message ); ?></textarea>
+				</div>
+
+				<div class="nld-field-actions">
+					<button type="submit" name="nld_contact_submit" value="1" class="leaguePrimaryBtn">
+						<?php echo esc_html( $atts['button_text'] ); ?>
+					</button>
+				</div>
+			</form>
+		</div>
+		<?php
+		return ob_get_clean();
 	}
 }

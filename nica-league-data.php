@@ -2,7 +2,7 @@
 /**
  * Plugin Name: NICA League Data
  * Description: Teams, staff, sponsors and events (with optional event pages, results and photos) managed in the WordPress admin, with CSV export and display shortcodes. Separate from NICA HubSpot Events.
- * Version:     0.6.2
+ * Version:     0.6.3
  * Author:      NICA
  * Requires PHP: 7.4
  */
@@ -18,7 +18,11 @@ define( 'NLD_URL', plugin_dir_url( __FILE__ ) );
 define( 'NLD_HUBDB_SPONSORS_TABLE', '267961518' );
 define( 'NLD_HUBDB_ASSETS_TABLE', '208568964' );
 define( 'NLD_HUBSPOT_PORTAL_ID', '45405801' );
+<<<<<<< HEAD
 define( 'NLD_HUBDB_FRU_TABLE', '655896653' );
+=======
+define( 'NLD_HUBDB_WEB_ASSETS_TABLE', '655896653' );
+>>>>>>> 48e9f57 (Update plugin to v0.6.3)
 
 require_once NLD_DIR . 'includes/class-nld-util.php';
 require_once NLD_DIR . 'includes/class-nld-fields.php';
@@ -45,6 +49,10 @@ if ( '' !== NLD_GITHUB_REPO && ( is_admin() || wp_doing_cron() || defined( 'WP_C
 	if ( defined( 'NLD_GITHUB_TOKEN' ) && '' !== NLD_GITHUB_TOKEN ) {
 		$nld_updater->setAuthentication( NLD_GITHUB_TOKEN );
 	}
+}
+
+if ( ! defined( 'NLD_HUBDB_STAFF_TABLE' ) ) {
+	define( 'NLD_HUBDB_STAFF_TABLE', '740653692' );
 }
 
 NLD_Admin::init();

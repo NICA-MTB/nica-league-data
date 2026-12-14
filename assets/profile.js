@@ -46,10 +46,21 @@
 		$pv.find('.nld-pv__h').css('color', head || '#1d2327');
 		$pv.find('.nld-pv__a').css('color', link || '#2271b1');
 
+<<<<<<< HEAD
 		// Regular button: like .leaguePrimaryBtn (primary color, readable text). No primary yet: outlined.
 		var reg = $pv.find('.nld-pv__reg');
 		if (c.primary) { reg.css({ background: c.primary, color: on(c.primary), borderColor: 'transparent' }); }
 		else { reg.css({ background: 'transparent', color: '#1d2327', borderColor: '#1d2327' }); }
+=======
+		// Regular button: uses "Buttons (regular)" role if set, otherwise primary color, or outlined fallback.
+		var reg = $pv.find('.nld-pv__reg');
+		var regColor = roleColor('button', c) || c.primary || '';
+		if (regColor) {
+			reg.css({ background: regColor, color: on(regColor), borderColor: 'transparent' });
+		} else {
+			reg.css({ background: 'transparent', color: '#1d2327', borderColor: '#1d2327' });
+		}
+>>>>>>> 48e9f57 (Update plugin to v0.6.3)
 
 		// Callout: its own colors, or a neutral dark panel with an outlined white (or black, on a light panel) button.
 		var bg = cbg || '#2b2f36', fg = on(bg);

@@ -11,7 +11,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class NLD_Admin {
 
-	const MENU = 'nica-league-data';
+	const MENU        = 'nica-league-data';
+	const MENU_EVENTS = 'nld-events';
 
 	public static function init() {
 		add_action( 'init', array( __CLASS__, 'register_types' ) );
@@ -24,6 +25,7 @@ final class NLD_Admin {
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_action( 'pre_get_posts', array( __CLASS__, 'default_order' ) );
 		add_filter( 'enter_title_here', array( __CLASS__, 'title_placeholder' ), 10, 2 );
+		add_filter( 'wp_insert_post_data', array( __CLASS__, 'prefix_event_slug' ), 10, 2 );
 		foreach ( array_keys( NLD_Fields::schema() ) as $type ) {
 			add_filter( "manage_{$type}_posts_columns", array( __CLASS__, 'columns' ) );
 			add_action( "manage_{$type}_posts_custom_column", array( __CLASS__, 'column_value' ), 10, 2 );
@@ -51,10 +53,19 @@ final class NLD_Admin {
 			'nld_event_type',
 			'nld_event',
 			array(
-				'labels'            => array( 'name' => 'Event types', 'singular_name' => 'Event type', 'menu_name' => 'Event types', 'add_new_item' => 'Add event type', 'edit_item' => 'Edit event type', 'search_items' => 'Search event types', 'not_found' => 'No event types yet.', 'all_items' => 'All event types' ),
+				'labels'            => array(
+					'name'          => 'Event categories',
+					'singular_name' => 'Event category',
+					'menu_name'     => 'Event categories',
+					'add_new_item'  => 'Add event category',
+					'edit_item'     => 'Edit event category',
+					'search_items'  => 'Search event categories',
+					'not_found'     => 'No event categories yet.',
+					'all_items'     => 'All event categories',
+				),
 				'public'            => false,
 				'show_ui'           => true,
-				'show_in_menu'      => true,
+				'show_in_menu'      => false, // added explicitly under Events menu in menu()
 				'show_in_rest'      => false,
 				'show_admin_column' => false,
 				'hierarchical'      => false,
@@ -77,7 +88,7 @@ final class NLD_Admin {
 					'has_archive'         => false,
 					'rewrite'             => $is_event ? array( 'slug' => self::event_slug(), 'with_front' => false ) : false,
 					'show_ui'             => true,
-					'show_in_menu'        => self::MENU,
+					'show_in_menu'        => $is_event ? self::MENU_EVENTS : self::MENU,
 					'show_in_rest'        => false,
 					'exclude_from_search' => true,
 					'supports'            => '' !== $def['content'] ? array( 'title', 'editor' ) : array( 'title' ),
@@ -89,7 +100,7 @@ final class NLD_Admin {
 		self::maybe_flush();
 	}
 
-	/** Starting list of event types. Added once; after that the list is managed under League Data > Event types. */
+	/** Starting list of event categories. Added once; after that the list is managed under Events > Event categories. */
 	private static function seed_types() {
 		if ( get_option( 'nld_types_seeded' ) ) {
 			return;
@@ -112,36 +123,69 @@ final class NLD_Admin {
 	}
 
 	public static function menu() {
+		// Main League Data menu
 		add_menu_page( 'League Data', 'League Data', 'edit_posts', self::MENU, array( __CLASS__, 'page' ), 'dashicons-database', 26 );
 		add_submenu_page( self::MENU, 'Export and settings', 'Export & settings', 'edit_others_posts', self::MENU, array( __CLASS__, 'page' ) );
-		add_submenu_page( self::MENU, 'Event types', 'Event types', 'manage_categories', 'edit-tags.php?taxonomy=nld_event_type&post_type=nld_event' );
+
+		// Top-level Events menu
+		add_menu_page( 'Events', 'Events', 'edit_posts', self::MENU_EVENTS, null, 'dashicons-calendar-alt', 27 );
+		add_submenu_page( self::MENU_EVENTS, 'All Events', 'All events', 'edit_posts', 'edit.php?post_type=nld_event' );
+		add_submenu_page( self::MENU_EVENTS, 'Add New Event', 'Add new event', 'edit_posts', 'post-new.php?post_type=nld_event' );
+		add_submenu_page( self::MENU_EVENTS, 'Event categories', 'Event categories', 'manage_categories', 'edit-tags.php?taxonomy=nld_event_type&post_type=nld_event' );
+		add_submenu_page( self::MENU_EVENTS, 'Event styling', 'Event settings', 'edit_posts', 'nld-event-styling', array( __CLASS__, 'styling_page' ) );
 	}
 
-	/** Keeps League Data highlighted while editing event types. */
 	/** Order of the League Data submenu: content first, setup last. Anything not listed stays between the two groups. */
 	public static function sort_menu() {
 		global $submenu;
-		if ( empty( $submenu[ self::MENU ] ) ) {
-			return;
+		if ( ! empty( $submenu[ self::MENU ] ) ) {
+			$first = array( 'edit.php?post_type=nld_team', 'edit.php?post_type=nld_staff', 'edit.php?post_type=nld_sponsor' );
+			$last  = array( 'nld-profile', self::MENU );
+			$rank  = function ( $item ) use ( $first, $last ) {
+				$i = array_search( $item[2], $first, true );
+				if ( false !== $i ) {
+					return $i;
+				}
+				$i = array_search( $item[2], $last, true );
+				return false !== $i ? 100 + $i : 50;
+			};
+			$items = array_values( $submenu[ self::MENU ] );
+			usort( $items, function ( $a, $b ) use ( $rank ) { return $rank( $a ) <=> $rank( $b ); } );
+			$submenu[ self::MENU ] = $items; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
 		}
-		$first = array( 'edit.php?post_type=nld_team', 'edit.php?post_type=nld_staff', 'edit.php?post_type=nld_sponsor', 'edit.php?post_type=nld_event', 'edit-tags.php?taxonomy=nld_event_type&post_type=nld_event' );
-		$last  = array( 'nld-profile', self::MENU );
-		$rank  = function ( $item ) use ( $first, $last ) {
-			$i = array_search( $item[2], $first, true );
-			if ( false !== $i ) {
-				return $i;
-			}
-			$i = array_search( $item[2], $last, true );
-			return false !== $i ? 100 + $i : 50;
-		};
-		$items = array_values( $submenu[ self::MENU ] );
-		usort( $items, function ( $a, $b ) use ( $rank ) { return $rank( $a ) <=> $rank( $b ); } );
-		$submenu[ self::MENU ] = $items; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
+
+		if ( ! empty( $submenu[ self::MENU_EVENTS ] ) ) {
+			$order = array(
+				'edit.php?post_type=nld_event',
+				'post-new.php?post_type=nld_event',
+				'edit-tags.php?taxonomy=nld_event_type&post_type=nld_event',
+				'nld-event-styling',
+			);
+			$items = array_values( $submenu[ self::MENU_EVENTS ] );
+			usort(
+				$items,
+				function ( $a, $b ) use ( $order ) {
+					$ia = array_search( $a[2], $order, true );
+					$ib = array_search( $b[2], $order, true );
+					$ia = false === $ia ? 99 : $ia;
+					$ib = false === $ib ? 99 : $ib;
+					return $ia <=> $ib;
+				}
+			);
+			$submenu[ self::MENU_EVENTS ] = $items; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
+		}
 	}
 
+	/** Keeps Events highlighted while editing events or event categories. */
 	public static function parent_file( $parent ) {
 		$screen = get_current_screen();
-		return ( $screen && 'nld_event_type' === $screen->taxonomy ) ? self::MENU : $parent;
+		if ( ! $screen ) {
+			return $parent;
+		}
+		if ( 'nld_event_type' === $screen->taxonomy || 'nld_event' === $screen->post_type ) {
+			return self::MENU_EVENTS;
+		}
+		return $parent;
 	}
 
 	/* ---------------------------------------------------------- settings + export page */
@@ -150,6 +194,55 @@ final class NLD_Admin {
 		register_setting( 'nld_settings', 'nld_league', array( 'type' => 'string', 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( 'nld_settings', 'nld_event_slug', array( 'type' => 'string', 'sanitize_callback' => function ( $v ) { $v = sanitize_title( (string) $v ); return '' === $v ? 'events' : $v; } ) );
 		register_setting( 'nld_settings', 'nld_events_url', array( 'type' => 'string', 'sanitize_callback' => function ( $v ) { return NLD_Util::clean_url( $v ); } ) );
+
+		register_setting(
+			'nld_event_styling',
+			'nld_event_styling',
+			array(
+				'type'              => 'array',
+				'sanitize_callback' => array( __CLASS__, 'sanitize_event_styling' ),
+				'default'           => array(),
+			)
+		);
+	}
+
+	public static function sanitize_event_styling( $input ) {
+		$input = is_array( $input ) ? $input : array();
+		$keys  = array( 'accent_color', 'sticker_bg', 'sticker_text', 'button_bg', 'button_text' );
+		$out   = array();
+		foreach ( $keys as $key ) {
+			$raw         = isset( $input[ $key ] ) ? sanitize_text_field( wp_unslash( (string) $input[ $key ] ) ) : '';
+			$hex         = '' !== $raw ? sanitize_hex_color( $raw ) : '';
+			$out[ $key ] = $hex ? $hex : '';
+		}
+		return $out;
+	}
+
+	public static function styling_page() {
+		if ( ! current_user_can( 'edit_posts' ) ) {
+			wp_die( 'You do not have access to this page.' );
+		}
+		$opts = get_option( 'nld_event_styling', array() );
+		$opts = is_array( $opts ) ? $opts : array();
+		$rows = array(
+			'accent_color' => array( 'Accent color', 'Primary highlight color for event pages and accents.' ),
+			'sticker_bg'   => array( 'Theme sticker background', 'Background color for event theme stickers/badges.' ),
+			'sticker_text' => array( 'Theme sticker text', 'Text color for event theme stickers/badges.' ),
+			'button_bg'    => array( 'Event button background', 'Background color for event action buttons.' ),
+			'button_text'  => array( 'Event button text', 'Text color for event action buttons.' ),
+		);
+		echo '<div class="wrap"><h1>Event styling</h1><form method="post" action="options.php">';
+		settings_fields( 'nld_event_styling' );
+		echo '<table class="form-table"><tbody>';
+		foreach ( $rows as $key => list( $label, $desc ) ) {
+			$val = isset( $opts[ $key ] ) ? (string) $opts[ $key ] : '';
+			echo '<tr><th scope="row"><label for="nld-ev-' . esc_attr( $key ) . '">' . esc_html( $label ) . '</label></th><td>';
+			echo '<input type="text" id="nld-ev-' . esc_attr( $key ) . '" name="nld_event_styling[' . esc_attr( $key ) . ']" class="nld-ev-color" value="' . esc_attr( $val ) . '" />';
+			echo '<p class="description">' . esc_html( $desc ) . '</p></td></tr>';
+		}
+		echo '</tbody></table>';
+		submit_button( 'Save styling' );
+		echo '</form></div>';
 	}
 
 	public static function page() {
@@ -227,16 +320,91 @@ final class NLD_Admin {
 		}
 		$input = isset( $_POST['nld'] ) && is_array( $_POST['nld'] ) ? $_POST['nld'] : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		NLD_Fields::save( $post_id, $post->post_type, $input );
+
+		// Re-sync slug after meta save so start_date changes always reflect in post_name.
+		if ( 'nld_event' === $post->post_type && ! in_array( $post->post_status, array( 'auto-draft', 'trash' ), true ) ) {
+			remove_action( 'save_post', array( __CLASS__, 'save' ), 10 );
+			wp_update_post( array( 'ID' => $post_id ) );
+			add_action( 'save_post', array( __CLASS__, 'save' ), 10, 2 );
+		}
+	}
+
+	/** Automatically prefixes nld_event slugs with the event's start_date year (e.g., 2026-race-name). */
+	public static function prefix_event_slug( $data, $postarr ) {
+		if ( 'nld_event' !== ( $data['post_type'] ?? '' ) ) {
+			return $data;
+		}
+		if ( in_array( $data['post_status'] ?? '', array( 'auto-draft', 'trash', 'inherit' ), true ) ) {
+			return $data;
+		}
+
+		$post_id = isset( $postarr['ID'] ) ? (int) $postarr['ID'] : 0;
+
+		// 1. Resolve start_date from submitted form input first, then saved meta.
+		$start_date = '';
+		if (
+			isset( $_POST['nld_nonce'], $_POST['nld']['start_date'] ) && // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nld_nonce'] ) ), 'nld_save_nld_event' ) // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		) {
+			$start_date = sanitize_text_field( wp_unslash( (string) $_POST['nld']['start_date'] ) );
+		} elseif ( $post_id > 0 ) {
+			$start_date = (string) get_post_meta( $post_id, NLD_Fields::META . 'start_date', true );
+		}
+
+		// 2. Extract 4-digit year from start_date (expects YYYY-MM-DD or any parseable date), or fall back to post_date.
+		$year = '';
+		if ( preg_match( '/\b(20\d{2})\b/', $start_date, $m ) ) {
+			$year = $m[1];
+		} elseif ( ! empty( $data['post_date'] ) && preg_match( '/^(20\d{2})-/', (string) $data['post_date'], $m ) ) {
+			$year = $m[1];
+		}
+
+		if ( '' === $year ) {
+			return $data;
+		}
+
+		// 3. Build base slug from post_name (if manually edited) or post_title, stripping any prior YYYY- prefix.
+		$raw_slug = ! empty( $data['post_name'] ) ? (string) $data['post_name'] : sanitize_title( (string) ( $data['post_title'] ?? '' ) );
+		$base     = (string) preg_replace( '/^\d{4}-/', '', $raw_slug );
+		$base     = sanitize_title( $base );
+
+		if ( '' === $base ) {
+			return $data;
+		}
+
+		$desired = $year . '-' . $base;
+		$data['post_name'] = wp_unique_post_slug(
+			$desired,
+			$post_id,
+			$data['post_status'],
+			$data['post_type'],
+			(int) ( $data['post_parent'] ?? 0 )
+		);
+
+		return $data;
 	}
 
 	public static function assets( $hook ) {
 		$screen = get_current_screen();
-		if ( ! $screen || ! isset( NLD_Fields::schema()[ $screen->post_type ] ) ) {
+		if ( ! $screen ) {
 			return;
 		}
-		if ( in_array( $hook, array( 'post.php', 'post-new.php' ), true ) ) {
+		$is_nld_cpt     = isset( NLD_Fields::schema()[ $screen->post_type ] );
+		$is_styling_pg  = ( 'nld-events_page_nld-event-styling' === $screen->id );
+		if ( ! $is_nld_cpt && ! $is_styling_pg ) {
+			return;
+		}
+		if ( $is_nld_cpt && in_array( $hook, array( 'post.php', 'post-new.php' ), true ) ) {
 			wp_enqueue_media();
 			wp_enqueue_script( 'nld-admin', NLD_URL . 'assets/admin.js', array(), NLD_VERSION, true );
+		}
+		if ( $is_styling_pg ) {
+			wp_enqueue_style( 'wp-color-picker' );
+			wp_enqueue_script( 'wp-color-picker' );
+			wp_add_inline_script(
+				'wp-color-picker',
+				'jQuery(function($){ $(".nld-ev-color").wpColorPicker(); });'
+			);
 		}
 		wp_enqueue_style( 'nld-admin', NLD_URL . 'assets/admin.css', array(), NLD_VERSION );
 	}
@@ -269,7 +437,7 @@ final class NLD_Admin {
 			'nld_team'    => array( 'city' => 'City', 'season' => 'Season', 'sort' => 'Order' ),
 			'nld_staff'   => array( 'title' => 'Title', 'email' => 'Email', 'sort' => 'Order' ),
 			'nld_sponsor' => array( 'tier' => 'Tier', 'sort' => 'Order' ),
-			'nld_event'   => array( 'start_date' => 'Starts', 'event_type' => 'Type', 'has_page' => 'Page', 'results' => 'Results', 'photos' => 'Photos' ),
+			'nld_event'   => array( 'start_date' => 'Starts', 'event_type' => 'Category', 'has_page' => 'Page', 'results' => 'Results', 'photos' => 'Photos' ),
 		);
 		return isset( $defs[ $type ] ) ? $defs[ $type ] : array();
 	}

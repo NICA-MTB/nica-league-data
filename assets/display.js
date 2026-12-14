@@ -85,79 +85,112 @@
 	}
 
 	/* ------------------------------------------------ Staff: click a circle for the bio */
-	var modal = null, modalOwner = null, modalList = [], modalIndex = 0, lastFocus = null;
+	function initStaff() {
+		const grid        = document.getElementById('nica-staff-grid');
+		const modal       = document.getElementById('nica-staff-modal');
+		const overlay     = modal?.querySelector('.nica-staff-modal-overlay');
+		const closeBtn    = modal?.querySelector('.nica-modal-close');
+		const prevBtn     = modal?.querySelector('.nica-modal-prev');
+		const nextBtn     = modal?.querySelector('.nica-modal-next');
+		const showMoreBtn = document.getElementById('nica-show-more-btn');
 
-	function buildModal() {
-		var m = el('div', 'nld-modal'); m.hidden = true;
-		m.innerHTML = '<div class="nld-modal__backdrop" data-close></div>' +
-			'<div class="nld-modal__box" role="dialog" aria-modal="true" aria-labelledby="nld-modal-name" tabindex="-1">' +
-			'<button type="button" class="nld-modal__x" data-close aria-label="Close">&times;</button>' +
-			'<button type="button" class="nld-modal__nav nld-modal__prev" aria-label="Previous person">&larr;</button>' +
-			'<div class="nld-modal__body"></div>' +
-			'<button type="button" class="nld-modal__nav nld-modal__next" aria-label="Next person">&rarr;</button>' +
-			'</div>';
-		m.addEventListener('click', function (e) {
-			if (e.target.closest && e.target.closest('[data-close]')) { closeModal(); }
-		});
-		m.querySelector('.nld-modal__prev').addEventListener('click', function () { fill(modalIndex - 1); });
-		m.querySelector('.nld-modal__next').addEventListener('click', function () { fill(modalIndex + 1); });
-		document.body.appendChild(m);
-		return m;
-	}
-	function fill(i) {
-		if (i < 0 || i >= modalList.length) { return; }
-		modalIndex = i;
-		var c = modalList[i], body = modal.querySelector('.nld-modal__body');
-		body.innerHTML = '';
-		var photo = c.getAttribute('data-photo');
-		if (photo) { var img = el('img', 'nld-modal__photo'); img.src = photo; img.alt = ''; body.appendChild(img); }
-		var name = el('div', 'nld-modal__name', c.getAttribute('data-name')); name.id = 'nld-modal-name'; body.appendChild(name);
-		var title = c.getAttribute('data-title');
-		if (title) { body.appendChild(el('div', 'nld-modal__title', title)); }
-		var email = c.getAttribute('data-email');
-		if (email) {
-			var line = el('div', 'nld-modal__email'), a = el('a', '', email);
-			a.href = 'mailto:' + email;
-			line.appendChild(el('strong', '', 'Email: ')); line.appendChild(a); body.appendChild(line);
+		if (!grid || !modal) return;
+
+		let allCards = Array.from(grid.querySelectorAll('.nica-staff-card'));
+		let currentIndex = 0;
+
+		function openModal(index) {
+			currentIndex = index;
+			const card = allCards[index];
+			if (!card) return;
+
+			const animated = modal.querySelectorAll('.nica-modal-info-col h4, .nica-modal-job-title, .nica-modal-email, .nica-modal-bio');
+			animated.forEach(el => {
+				el.style.cssText = 'transition: none; opacity: 0; transform: translateY(10px);';
+			});
+
+			document.getElementById('nica-modal-name').textContent = card.dataset.name || '';
+			document.querySelector('#nica-modal-title span').textContent = card.dataset.title || '';
+			document.getElementById('nica-modal-title').style.display = card.dataset.title ? '' : 'none';
+			document.getElementById('nica-modal-bio').innerHTML = card.dataset.bio || '';
+
+			const emailSpan = document.querySelector('#nica-modal-email span');
+			const emailRow  = document.getElementById('nica-modal-email');
+			if (card.dataset.email) {
+				emailSpan.innerHTML = `<a href="mailto:${card.dataset.email}">${card.dataset.email}</a>`;
+				emailRow.style.display = '';
+			} else {
+				emailSpan.innerHTML = '';
+				emailRow.style.display = 'none';
+			}
+
+			const img = document.getElementById('nica-modal-img');
+			img.src = card.dataset.img || 'https://files.nationalmtb.org/hubfs/Web-Assets/staff-placeholder.jpg';
+			img.style.objectPosition = card.dataset.alignment || 'center';
+			img.alt = card.dataset.imgAlt || card.dataset.name || '';
+			img.style.display = 'block';
+
+			if (prevBtn) prevBtn.style.display = index === 0 ? 'none' : '';
+			if (nextBtn) nextBtn.style.display = index === allCards.length - 1 ? 'none' : '';
+
+			modal.classList.add('is-open');
+			document.body.style.overflow = 'hidden';
+
+			requestAnimationFrame(() => {
+				requestAnimationFrame(() => {
+					animated.forEach(el => {
+						if (el.style.display === 'none') {
+							el.style.cssText = 'display: none;';
+						} else {
+							el.style.cssText = '';
+						}
+					});
+				});
+			});
 		}
-		var bio = el('div', 'nld-modal__bio'); bio.innerHTML = c.querySelector('.nld-crew__bio').innerHTML; body.appendChild(bio);
-		modal.querySelector('.nld-modal__prev').hidden = i === 0;
-		modal.querySelector('.nld-modal__next').hidden = i === modalList.length - 1;
-	}
-	function openModal(root, card) {
-		if (!modal) { modal = buildModal(); }
-		modalOwner = root;
-		modalList = all(root, '.nld-crew__card').filter(function (c) { return c.querySelector('.nld-crew__bio'); });
-		lastFocus = document.activeElement;
-		fill(modalList.indexOf(card));
-		modal.hidden = false;
-		document.documentElement.classList.add('nld-noscroll');
-		modal.querySelector('.nld-modal__box').focus();
-	}
-	function closeModal() {
-		if (!modal || modal.hidden) { return; }
-		modal.hidden = true;
-		document.documentElement.classList.remove('nld-noscroll');
-		if (lastFocus && lastFocus.focus) { lastFocus.focus(); }
-	}
-	document.addEventListener('keydown', function (e) {
-		if (!modal || modal.hidden) { return; }
-		if (e.key === 'Escape') { closeModal(); }
-		else if (e.key === 'ArrowRight') { fill(modalIndex + 1); }
-		else if (e.key === 'ArrowLeft') { fill(modalIndex - 1); }
-		else if (e.key === 'Tab') {
-			var f = all(modal, 'button:not([hidden]), a[href]');
-			if (!f.length) { return; }
-			var first = f[0], last = f[f.length - 1];
-			if (e.shiftKey && (document.activeElement === first || document.activeElement === modal.querySelector('.nld-modal__box'))) { e.preventDefault(); last.focus(); }
-			else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+
+		function closeModal() {
+			modal.classList.remove('is-open');
+			document.body.style.overflow = '';
 		}
-	});
-	function initCrew(root) {
-		root.addEventListener('click', function (e) {
-			var btn = e.target.closest ? e.target.closest('[data-nld-open]') : null;
-			if (btn) { openModal(root, btn.closest('.nld-crew__card')); }
+
+		grid.addEventListener('click', function (e) {
+			if (e.target.closest('a')) return;
+			const card = e.target.closest('.nica-staff-card');
+			if (!card) return;
+			const index = allCards.indexOf(card);
+			if (index !== -1) openModal(index);
 		});
+
+		prevBtn?.addEventListener('click', () => openModal(currentIndex - 1));
+		nextBtn?.addEventListener('click', () => openModal(currentIndex + 1));
+
+		closeBtn?.addEventListener('click', closeModal);
+		overlay?.addEventListener('click', closeModal);
+
+		document.addEventListener('keydown', function (e) {
+			if (!modal.classList.contains('is-open')) return;
+			if (e.key === 'Escape') closeModal();
+			if (e.key === 'ArrowLeft' && currentIndex > 0) openModal(currentIndex - 1);
+			if (e.key === 'ArrowRight' && currentIndex < allCards.length - 1) openModal(currentIndex + 1);
+		});
+
+		if (showMoreBtn) {
+			const limit = parseInt(showMoreBtn.dataset.limit, 10) || 6;
+			showMoreBtn.addEventListener('click', function () {
+				const hidden = grid.querySelectorAll('.nica-staff-card[style*="display:none"], .nica-staff-card[style*="display: none"]');
+				let revealed = 0;
+				hidden.forEach(function (card) {
+					if (revealed < limit) {
+						card.style.display = '';
+						revealed++;
+					}
+				});
+				allCards = Array.from(grid.querySelectorAll('.nica-staff-card'));
+				const stillHidden = grid.querySelectorAll('.nica-staff-card[style*="display:none"], .nica-staff-card[style*="display: none"]');
+				if (stillHidden.length === 0) showMoreBtn.parentElement.style.display = 'none';
+			});
+		}
 	}
 
 	/* ------------------------------------------------ Teams: list + map with pop-ups */
@@ -172,16 +205,21 @@
 		var map = null;
 
 		function itemFor(i) { return root.querySelector('.nld-tlist__item[data-i="' + i + '"]'); }
-		function setActive(i) {
-			items.forEach(function (b) { b.classList.toggle('is-active', i !== null && b.getAttribute('data-i') === String(i)); });
+		function setActive(i, expand) {
+			items.forEach(function (b) {
+				var match = i !== null && b.getAttribute('data-i') === String(i);
+				b.classList.toggle('is-active', match);
+				if (expand) {
+					b.parentNode.classList.toggle('is-expanded', match);
+					b.setAttribute('aria-expanded', match ? 'true' : 'false');
+				}
+			});
 			if (i === null) { return; }
 			var b = itemFor(i);
-			if (b && list && list.scrollHeight > list.clientHeight) { // keep the picked team visible inside the list, without moving the page
-				var top = b.parentNode.offsetTop;
-				if (top < list.scrollTop || top + b.offsetHeight > list.scrollTop + list.clientHeight) { list.scrollTop = Math.max(0, top - 8); }
+			if (b && list && list.scrollHeight > list.clientHeight) {
+				b.parentNode.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
 			}
 		}
-		function stacked() { return toggle && window.getComputedStyle(toggle).display !== 'none'; }
 
 		if (toggle) {
 			toggle.addEventListener('click', function () {
@@ -195,18 +233,19 @@
 		items.forEach(function (b) {
 			b.addEventListener('click', function () {
 				var i = parseInt(b.getAttribute('data-i'), 10);
+				var li = b.parentNode;
+				var willOpen = !li.classList.contains('is-expanded');
+
+				setActive(willOpen ? i : null, true);
+
 				var m = markers[i];
-				if (m && map) {
-					if (stacked() && mapEl) { mapEl.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' }); }
-					map.setView(m.getLatLng(), Math.max(map.getZoom(), 11), { animate: !reduceMotion });
+				if (willOpen && m && map) {
+					var targetZoom = Math.max(map.getZoom(), 11);
+					var pt = map.project(m.getLatLng(), targetZoom);
+					pt.y -= 70; // shift map slightly so the pin + popup above it sit dead-center
+					map.setView(map.unproject(pt, targetZoom), targetZoom, { animate: !reduceMotion });
 					m.openPopup();
-					setActive(i);
-					return;
 				}
-				var li = b.parentNode; // no pin: open the details right in the list
-				var open = !li.classList.contains('is-expanded');
-				li.classList.toggle('is-expanded', open);
-				b.setAttribute('aria-expanded', open ? 'true' : 'false');
 			});
 		});
 
@@ -215,10 +254,10 @@
 		if (!mapEl || !pts.length || !window.L) { return; }
 
 		var L = window.L;
-		map = L.map(mapEl, { scrollWheelZoom: false, dragging: !L.Browser.mobile, tap: !L.Browser.mobile }); // phones: one finger scrolls the page, two fingers move the map
+		map = L.map(mapEl, { scrollWheelZoom: false, dragging: !L.Browser.mobile, tap: !L.Browser.mobile });
 		L.tileLayer(root.getAttribute('data-tiles'), { maxZoom: 18, attribution: root.getAttribute('data-attrib') || '' }).addTo(map);
 		var markerUrl = root.getAttribute('data-marker');
-		var PIN = '<svg viewBox="0 0 30 42" width="30" height="42" aria-hidden="true" focusable="false"><path class="nld-pin__body" d="M15 1C7.3 1 1 7.2 1 14.8 1 25 15 41 15 41s14-16 14-26.2C29 7.2 22.7 1 15 1z"/><circle class="nld-pin__hole" cx="15" cy="15" r="5.2"/></svg>';
+		var PIN = '<svg viewBox="0 0 30 42" width="20" height="32" aria-hidden="true" focusable="false"><path class="nld-pin__body" d="M15 1C7.3 1 1 7.2 1 14.8 1 25 15 41 15 41s14-16 14-26.2C29 7.2 22.7 1 15 1z"/><circle class="nld-pin__hole" cx="15" cy="15" r="5.2"/></svg>';
 		var icon = markerUrl
 			? L.icon({ iconUrl: markerUrl, iconSize: [36, 36], iconAnchor: [18, 36], popupAnchor: [0, -34] })
 			: L.divIcon({ className: 'nld-pin', html: PIN, iconSize: [30, 42], iconAnchor: [15, 41], popupAnchor: [0, -38], tooltipAnchor: [0, -36] });
@@ -227,9 +266,16 @@
 			var detail = root.querySelector('.nld-tlist__item[data-i="' + p.i + '"]');
 			var src = detail ? detail.parentNode.querySelector('.nld-tpop') : null;
 			var m = L.marker([p.lat, p.lng], { icon: icon, title: p.name, alt: p.name, keyboard: true, riseOnHover: true }).addTo(map);
-			if (src) { m.bindPopup(function () { return src.cloneNode(true); }, { maxWidth: 300, minWidth: 210, className: 'nld-popup', autoPanPadding: [24, 24] }); }
-			m.on('popupopen', function () { setActive(p.i); });
-			m.on('popupclose', function () { setActive(null); });
+			if (src) {
+				m.bindPopup(function () { return src.cloneNode(true); }, {
+					maxWidth: 300,
+					minWidth: 210,
+					className: 'nld-popup',
+					autoPan: false
+				});
+			}
+			m.on('popupopen', function () { setActive(p.i, true); });
+			m.on('popupclose', function () { setActive(null, false); });
 			markers[p.i] = m;
 			bounds.push([p.lat, p.lng]);
 		});
@@ -316,7 +362,7 @@
 		all(document, '[data-nld-events]').forEach(initEvents);
 		all(document, '[data-nld-results]').forEach(initResults);
 		all(document, '[data-nld-spons]').forEach(initSponsors);
-		all(document, '[data-nld-crew]').forEach(initCrew);
+		initStaff();
 		all(document, '[data-nld-teams]').forEach(initTeams);
 	}
 	if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
