@@ -701,131 +701,190 @@ button.nld-crew__open:focus-visible {
   }
 }
 
-/* ---------- Results & Photos ---------- */
+/* ---------- Results & Photos (Compact Schedule Rows) ---------- */
 .nld-results-wrap {
-  --nld-dir-line: #d9dde5;
+  --nld-dir-line: #e3e6eb;
+  margin: 1.5em 0;
 }
 .nld-results-bar {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
-  margin: 1.5em 0;
+  margin: 0 0 1em;
+}
+.nld-results-bar__left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 .nld-results-bar label {
   font-size: 0.8em;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #333 !important;
+  color: #5b6472 !important;
   margin: 0;
+}
+.nld-results-count {
+  font-size: 0.85em;
+  font-weight: 700;
+  color: #5b6472;
 }
 .nld-results-wrap .nld-year {
   appearance: auto;
-  min-height: 44px;
-  min-width: 180px;
-  padding: 8px 14px;
+  width: auto !important;
+  min-height: 38px;
+  min-width: 135px;
+  padding: 5px 14px;
   margin: 0;
   border: 2px solid var(--nld-accent);
-  border-radius: 6px;
+  border-radius: 999px;
   background: #fff;
-  color: #333;
+  color: var(--nld-dark);
   font: inherit;
-  font-weight: 700;
-  font-size: 1em;
+  font-weight: 800;
+  font-size: 0.9em;
   cursor: pointer;
 }
 .nld-results-wrap .nld-year:focus-visible {
   outline: 3px solid var(--nld-accent);
   outline-offset: 2px;
 }
-.nld-results {
-  display: grid;
-  gap: 12px;
-}
-.nld-result[hidden] {
-  display: none !important;
-}
-.nld-result {
-  display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
-  gap: 18px;
-  align-items: start;
+.nld-results-list {
   background: #fff;
   border: 1px solid var(--nld-dir-line);
   border-radius: 14px;
-  padding: 16px 20px 16px 16px;
-  box-sizing: border-box;
+  overflow: hidden;
 }
-.nld-result__date {
+.nld-rrow[hidden] {
+  display: none !important;
+}
+.nld-rrow {
+  display: grid;
+  grid-template-columns: 165px minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  padding: 13px 20px !important;
+  border-bottom: 1px solid var(--nld-dir-line) !important;
+  transition: background-color 0.15s ease;
+}
+.nld-rrow:last-child {
+  border-bottom: 0;
+}
+.nld-rrow:not(.nld-rrow--head):hover {
+  background: #f8fafd;
+}
+.nld-rrow--head {
+  padding: 9px 20px;
+  background: #f1f3f6;
+  font-size: 0.75em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #5b6472;
+}
+.nld-rrow__head-right {
+  text-align: right;
+}
+.nld-rrow__date {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-  gap: 4px;
-  width: 84px;
-  height: 84px;
-  border-radius: 10px;
-  background: var(--nld-dark);
-  color: #fff;
+  gap: 1px;
 }
-.nld-result__m {
-  font-size: 0.8em;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-}
-.nld-result__d {
-  font-size: 2em;
+.nld-rrow__day {
   font-weight: 900;
+  font-size: 0.92em;
+  letter-spacing: 0.04em;
+  color: var(--nld-dark);
 }
-.nld-result__y {
-  font-size: 0.75em;
-  opacity: 0.8;
+.nld-rrow__yr {
+  font-size: 0.78em;
+  font-weight: 700;
+  color: #6b7280;
 }
-.nld-result__body {
+.nld-rrow__main {
   min-width: 0;
 }
-.nld-result .nld-result__title {
-  margin: 2px 0 0;
-  font-size: 1.4em;
-  line-height: 1.15;
-  font-weight: 900;
+.nld-rrow__title {
+  margin: 0 0 2px !important;
+  font-size: 1.5em !important;
+  /* font-weight: 900; */
+  /* line-height: 1.2 !important; */
   text-transform: uppercase;
   color: var(--nld-dark) !important;
   overflow-wrap: anywhere;
 }
-.nld-result__meta {
-  margin-top: 6px;
-  color: #555 !important;
-  font-size: 0.95em;
+.nld-rrow__title a {
+  color: var(--nld-dark) !important;
+  text-decoration: none !important;
 }
-.nld-result__links {
+.nld-rrow__title a:hover {
+  text-decoration: underline !important;
+  text-underline-offset: 4px;
+}
+.nld-rrow__loc {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.88em;
+  color: #5b6472 !important;
+  line-height: 1.3;
+}
+.nld-rrow__loc svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  display: block;
+}
+.nld-rrow__actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
-  margin-top: 12px;
 }
-@media (max-width: 520px) {
-  .nld-result {
-    grid-template-columns: 56px minmax(0, 1fr);
-    gap: 12px;
-    padding: 14px;
-  }
-  .nld-result__date {
-    width: 56px;
-    height: 56px;
-  }
-  .nld-result__d {
-    font-size: 1.4em;
-  }
-  .nld-result__m {
-    font-size: 0.7em;
-  }
-  .nld-result__y {
+.nld-rrow__actions .nld-btn {
+  min-height: 34px;
+  padding: 5px 15px;
+  border-radius: 999px;
+  font-size: 0.78em;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.nld-rrow__actions .nld-btn--solid {
+  background: var(--nld-dark);
+  color: #fff !important;
+  border: 2px solid var(--nld-dark);
+}
+.nld-rrow__actions .nld-btn--solid::after {
+  content: "\2197";
+  margin-left: 6px;
+  font-size: 1.1em;
+  line-height: 1;
+}
+.nld-rrow__actions .nld-btn--solid:hover {
+  opacity: 0.9;
+}
+@media (max-width: 720px) {
+  .nld-results-count {
     display: none;
   }
-  .nld-result .nld-result__title {
-    font-size: 1.2em;
+  .nld-rrow--head {
+    display: none;
+  }
+  .nld-rrow {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 13px 16px;
+  }
+  .nld-rrow__date {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .nld-rrow__actions {
+    justify-content: flex-start;
+    margin-top: 2px;
   }
 }
 
@@ -1163,7 +1222,7 @@ a.nld-btn--outline:not([target])::after {
 .nld-single__wrap {
   max-width: 1100px;
   margin: 0 auto;
-  padding: 24px 20px 56px;
+  padding: 56px 20px 56px;
 }
 .nld-back {
   margin: 0 0 12px;
@@ -1187,11 +1246,14 @@ a.nld-btn--outline:not([target])::after {
   }
 }
 .nld-h2 {
-  margin: 0 0 12px;
-  font-size: 1.5em;
+  margin: 5px 0 12px;
 }
-.nld-description {
+.nld-description p {
   line-height: 1.65;
+}
+.nld-description ul, .nld-description ol {
+  list-style-type: inherit !important;
+  margin-left: 1.5em;
 }
 .nld-panel {
   background: var(--nld-soft);

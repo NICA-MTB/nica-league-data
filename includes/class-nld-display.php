@@ -157,6 +157,8 @@ final class NLD_Display {
 					? '<a href="' . esc_url( $maps ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $where ) . '</a>'
 					: esc_html( $where );
 				$where_html = '<div class="nld-card__where">' . $pin_svg . '<span>' . $where_text . '</span></div>';
+			} else {
+				$where_html = '<div class="nld-card__where nld-card__where--tbd">' . $pin_svg . '<span>' . esc_html__( 'Location TBD', 'nica-league-data' ) . '</span></div>';
 			}
 
 			$hidden_attr = ( $per_page > 0 && $idx >= $per_page ) ? ' hidden' : '';
@@ -258,8 +260,13 @@ final class NLD_Display {
 
 		$posts = get_posts(
 			array(
-				'post_type' => 'nld_event', 'post_status' => 'publish', 'numberposts' => -1, 'suppress_filters' => true,
-				'meta_key' => NLD_Fields::META . 'start_date', 'orderby' => 'meta_value', 'order' => 'DESC', // phpcs:ignore WordPress.DB.SlowDBQuery
+				'post_type'        => 'nld_event',
+				'post_status'      => 'publish',
+				'numberposts'      => -1,
+				'suppress_filters' => true,
+				'meta_key'         => NLD_Fields::META . 'start_date',
+				'orderby'          => 'meta_value',
+				'order'            => 'DESC', // phpcs:ignore WordPress.DB.SlowDBQuery
 			)
 		);
 		$rows  = array();
@@ -286,30 +293,74 @@ final class NLD_Display {
 			$default = '';
 		}
 
+		$initial_count = 0;
+		foreach ( $rows as $row ) {
+			if ( '' === $default || $default === $row[1] ) {
+				++$initial_count;
+			}
+		}
+
+		$pin_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-5.35 7-11a7 7 0 1 0-14 0c0 5.65 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+
 		static $n = 0;
 		++$n;
 		$sid  = 'nld-year-' . $n;
 		$out  = '<div class="nld-results-wrap" data-nld-results data-default="' . esc_attr( $default ) . '">';
-		$out .= '<div class="nld-results-bar"><label for="' . esc_attr( $sid ) . '">Year</label><select id="' . esc_attr( $sid ) . '" class="nld-year"><option value="">All years</option>';
+		$out .= '<div class="nld-results-bar">'
+			. '<div class="nld-results-bar__left"><label for="' . esc_attr( $sid ) . '">Season Year</label><select id="' . esc_attr( $sid ) . '" class="nld-year"><option value="">All years</option>';
 		foreach ( $years as $y ) {
 			$out .= '<option value="' . esc_attr( $y ) . '"' . selected( $default, $y, false ) . '>' . esc_html( $y ) . '</option>';
 		}
-		$out .= '</select></div><div class="nld-results">';
+		$out .= '</select></div>'
+			. '<div class="nld-results-count" data-nld-results-count>' . esc_html( 'Showing ' . $initial_count . ( 1 === $initial_count ? ' event' : ' events' ) ) . '</div>'
+			. '</div>';
+
+		$out .= '<div class="nld-results-list">'
+			. '<div class="nld-rrow nld-rrow--head" aria-hidden="true">'
+			. '<div>Date</div>'
+			. '<div>Event &amp; Venue</div>'
+			. '<div class="nld-rrow__head-right">Links</div>'
+			. '</div>';
+
 		foreach ( $rows as $row ) {
 			list( $e, $year, $buttons ) = $row;
-			$start = DateTimeImmutable::createFromFormat( '!Y-m-d', $e['start_date'] );
-			$where = trim( $e['venue'] . ( '' !== $e['venue'] && '' !== $e['address'] ? ', ' : '' ) . $e['address'] );
-			$dates = NLD_Util::format_dates( $e['start_date'], $e['end_date'] );
-			$out  .= '<article class="nld-result" data-year="' . esc_attr( $year ) . '"><div class="nld-result__date" aria-hidden="true"><span class="nld-result__m">'
-				. esc_html( $start ? strtoupper( $start->format( 'M' ) ) : '' ) . '</span><span class="nld-result__d">' . esc_html( $start ? $start->format( 'j' ) : '' ) . '</span><span class="nld-result__y">' . esc_html( $year ) . '</span></div>'
-				. '<div class="nld-result__body"><div class="nld-result__title">' . self::title_html( $e ) . '</div><div class="nld-result__meta">' . esc_html( $dates . ( '' !== $where ? '  ·  ' . $where : '' ) ) . '</div>'
-				. '<div class="nld-result__links">';
-			foreach ( $buttons as $b ) {
-				$out .= '<a class="leaguePrimaryBtn nld-btn" href="' . esc_url( $b[1] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $b[0] ) . '</a>';
+			$start      = date_create_immutable( substr( $e['start_date'], 0, 10 ), wp_timezone() );
+			$end        = ( '' !== $e['end_date'] && strlen( $e['end_date'] ) >= 10 ) ? date_create_immutable( substr( $e['end_date'], 0, 10 ), wp_timezone() ) : null;
+			$where      = NLD_Pages::where( $e );
+			$where_text = '' !== $where ? $where : 'Location TBD';
+
+			$date_main = '';
+			if ( $start ) {
+				if ( $end && $end->format( 'Y-m-d' ) !== $start->format( 'Y-m-d' ) ) {
+					$date_main = ( $start->format( 'Y-m' ) === $end->format( 'Y-m' ) )
+						? strtoupper( $start->format( 'M j' ) . '–' . $end->format( 'j' ) )
+						: strtoupper( $start->format( 'M j' ) . '–' . $end->format( 'M j' ) );
+				} else {
+					$date_main = strtoupper( $start->format( 'M j' ) );
+				}
 			}
-			$out .= '</div></div>';
+
+			$out .= '<article class="nld-rrow" data-year="' . esc_attr( $year ) . '">'
+				. '<div class="nld-rrow__date">'
+				. '<span class="nld-rrow__day">' . esc_html( $date_main ) . '</span>'
+				. '<span class="nld-rrow__yr">' . esc_html( $year ) . '</span>'
+				. '</div>'
+				. '<div class="nld-rrow__main">'
+				. '<h3 class="nld-rrow__title">' . self::title_html( $e ) . '</h3>'
+				. '<div class="nld-rrow__loc">' . $pin_svg . '<span>' . esc_html( $where_text ) . '</span></div>'
+				. '</div>'
+				. '<div class="nld-rrow__actions">';
+
+			foreach ( $buttons as $b ) {
+				$clean_label = preg_replace( '/\s*\(link\)\s*$/i', '', (string) $b[0] );
+				$is_results  = false !== stripos( $clean_label, 'result' );
+				$btn_class   = $is_results ? 'nld-btn nld-btn--solid' : 'nld-btn nld-btn--outline';
+				$out        .= '<a class="' . esc_attr( $btn_class ) . '" href="' . esc_url( $b[1] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $clean_label ) . '</a>';
+			}
+
 			$out .= '</div></article>';
 		}
+
 		return $out . '</div><div class="nld-none" hidden>No results or photos for this year yet.</div></div>';
 	}
 

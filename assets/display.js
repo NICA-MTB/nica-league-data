@@ -4,59 +4,7 @@
 
 	var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 	function all(root, sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); }
-	function el(tag, cls, text) { var n = document.createElement(tag); if (cls) { n.className = cls; } if (text) { n.textContent = text; } return n; }
-
-	/* Event list: category filter + "Show More" pagination */
-	document.querySelectorAll('[data-nld-events]').forEach(function (wrap) {
-		var perPage = parseInt(wrap.getAttribute('data-per-page'), 10) || 0;
-		var cards = Array.prototype.slice.call(wrap.querySelectorAll('.nld-card'));
-		var moreBtn = wrap.querySelector('[data-nld-events-more]');
-		var noneMsg = wrap.querySelector('.nld-events-none');
-		var activeType = '';
-		var shownLimit = perPage;
-
-		function refresh() {
-			var matching = cards.filter(function (card) {
-				return !activeType || card.getAttribute('data-type') === activeType;
-			});
-
-			cards.forEach(function (card) {
-				card.hidden = true;
-			});
-
-			var visibleCount = perPage > 0 ? Math.min(shownLimit, matching.length) : matching.length;
-			for (var i = 0; i < visibleCount; i++) {
-				matching[i].hidden = false;
-			}
-
-			if (noneMsg) {
-				noneMsg.hidden = matching.length > 0;
-			}
-			if (moreBtn) {
-				moreBtn.parentElement.hidden = !(perPage > 0 && matching.length > visibleCount);
-			}
-		}
-
-		wrap.addEventListener('click', function (e) {
-			var filterBtn = e.target.closest('.nld-filter');
-			if (filterBtn) {
-				wrap.querySelectorAll('.nld-filter').forEach(function (btn) {
-					btn.setAttribute('aria-pressed', btn === filterBtn ? 'true' : 'false');
-				});
-				activeType = filterBtn.getAttribute('data-type') || '';
-				shownLimit = perPage;
-				refresh();
-				return;
-			}
-
-			if (e.target.closest('[data-nld-events-more]')) {
-				shownLimit += perPage;
-				refresh();
-			}
-		});
-
-		refresh();
-	});
+	function el(tag, cls, text) { var n = document.createElement(tag); if (cls) { n.className = cls; } if (text) { n.textContent = text; } return n; };
 
 	/* ------------------------------------------------ Sponsors: pages of logos that rotate by themselves */
 	function initSponsors(root) {
@@ -341,7 +289,8 @@
 	function initResults(wrap) {
 		var select = wrap.querySelector('.nld-year');
 		if (!select) { return; }
-		var rows = all(wrap, '.nld-result');
+		var rows = all(wrap, '.nld-rrow:not(.nld-rrow--head)');
+		var countEl = wrap.querySelector('[data-nld-results-count]');
 		var none = wrap.querySelector('.nld-none');
 
 		function apply(year) {
@@ -352,6 +301,9 @@
 				if (match) { shown++; }
 			});
 			select.value = year;
+			if (countEl) {
+				countEl.textContent = 'Showing ' + shown + (shown === 1 ? ' event' : ' events');
+			}
 			if (none) { none.hidden = shown !== 0; }
 		}
 		select.addEventListener('change', function () {
@@ -373,23 +325,55 @@
 	}
 
 	function initEvents(wrap) {
-		var buttons = all(wrap, '.nld-filter');
-		if (!buttons.length) { return; }
+		var perPage = parseInt(wrap.getAttribute('data-per-page'), 10) || 0;
 		var cards = all(wrap, '.nld-card');
+		var buttons = all(wrap, '.nld-filter');
+		var moreBtn = wrap.querySelector('[data-nld-events-more]');
 		var none = wrap.querySelector('.nld-events-none');
-		buttons.forEach(function (b) {
-			b.addEventListener('click', function () {
-				var type = b.getAttribute('data-type') || '';
-				var shown = 0;
-				cards.forEach(function (c) {
-					var match = !type || c.getAttribute('data-type') === type;
-					c.hidden = !match;
-					if (match) { shown++; }
-				});
-				buttons.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
-				if (none) { none.hidden = shown !== 0; }
+		var activeType = '';
+		var shownLimit = perPage;
+
+		function refresh() {
+			var matching = cards.filter(function (c) {
+				return !activeType || c.getAttribute('data-type') === activeType;
 			});
+
+			cards.forEach(function (c) {
+				c.hidden = true;
+			});
+
+			var visibleCount = perPage > 0 ? Math.min(shownLimit, matching.length) : matching.length;
+			for (var i = 0; i < visibleCount; i++) {
+				matching[i].hidden = false;
+			}
+
+			if (none) {
+				none.hidden = matching.length > 0;
+			}
+			if (moreBtn) {
+				moreBtn.parentElement.hidden = !(perPage > 0 && matching.length > visibleCount);
+			}
+		}
+
+		wrap.addEventListener('click', function (e) {
+			var b = e.target.closest ? e.target.closest('.nld-filter') : null;
+			if (b) {
+				activeType = b.getAttribute('data-type') || '';
+				shownLimit = perPage;
+				buttons.forEach(function (x) {
+					x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+				});
+				refresh();
+				return;
+			}
+
+			if (e.target.closest && e.target.closest('[data-nld-events-more]')) {
+				shownLimit += perPage;
+				refresh();
+			}
 		});
+
+		refresh();
 	}
 
 	document.addEventListener('click', function (e) {
