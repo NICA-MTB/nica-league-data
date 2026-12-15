@@ -84,27 +84,88 @@ final class NLD_Pages {
 
 	/* ------------------------------------------------------------ helpers for templates */
 
+	public static function location_data( array $e ) {
+		$data = array(
+			'venue'          => isset( $e['venue'] ) ? (string) $e['venue'] : '',
+			'address'        => isset( $e['address'] ) ? (string) $e['address'] : '',
+			'lat'            => '',
+			'lng'            => '',
+			'directions_url' => '',
+			'details'        => '',
+		);
+
+		if ( empty( $e['id'] ) ) {
+			return $data;
+		}
+
+		$terms = wp_get_object_terms( (int) $e['id'], 'nld_event_location', array( 'number' => 1 ) );
+		if ( is_wp_error( $terms ) || empty( $terms ) ) {
+			return $data;
+		}
+
+		$term = $terms[0];
+		$data['venue']          = (string) $term->name;
+		$data['details']        = trim( (string) $term->description );
+		$term_address           = (string) get_term_meta( $term->term_id, '_nld_address', true );
+		$term_lat               = (string) get_term_meta( $term->term_id, '_nld_latitude', true );
+		$term_lng               = (string) get_term_meta( $term->term_id, '_nld_longitude', true );
+		$term_directions        = (string) get_term_meta( $term->term_id, '_nld_directions_url', true );
+
+		if ( '' !== $term_address ) {
+			$data['address'] = $term_address;
+		}
+		if ( '' !== $term_lat && '' !== $term_lng ) {
+			$data['lat'] = $term_lat;
+			$data['lng'] = $term_lng;
+		}
+		if ( '' !== $term_directions ) {
+			$data['directions_url'] = $term_directions;
+		}
+
+		return $data;
+	}
+
 	public static function is_past( array $e ) {
 		$last = '' !== $e['end_date'] ? $e['end_date'] : $e['start_date'];
 		return '' !== $last && $last < wp_date( 'Y-m-d' );
 	}
 
 	public static function where( array $e ) {
-		return trim( $e['venue'] . ( '' !== $e['venue'] && '' !== $e['address'] ? ', ' : '' ) . $e['address'] );
+		$loc = self::location_data( $e );
+		return trim( $loc['venue'] . ( '' !== $loc['venue'] && '' !== $loc['address'] ? ', ' : '' ) . $loc['address'] );
 	}
 
 	private static function map_query( array $e ) {
-		return '' !== $e['address'] ? $e['address'] : $e['venue'];
+		$loc = self::location_data( $e );
+		if ( '' !== $loc['lat'] && '' !== $loc['lng'] ) {
+			return $loc['lat'] . ',' . $loc['lng'];
+		}
+		return '' !== $loc['address'] ? $loc['address'] : $loc['venue'];
 	}
 
 	public static function maps_link( array $e ) {
-		$q = self::map_query( $e );
+		$loc = self::location_data( $e );
+		if ( '' !== $loc['directions_url'] ) {
+			return $loc['directions_url'];
+		}
+		if ( '' !== $loc['lat'] && '' !== $loc['lng'] ) {
+			return 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode( $loc['lat'] . ',' . $loc['lng'] );
+		}
+		$q = '' !== $loc['address'] ? $loc['address'] : $loc['venue'];
 		return '' === $q ? '' : 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( $q );
 	}
 
 	public static function maps_embed( array $e ) {
 		$q = self::map_query( $e );
 		return '' === $q ? '' : 'https://www.google.com/maps?q=' . rawurlencode( $q ) . '&output=embed';
+	}
+
+	public static function location_details_html( array $e ) {
+		$loc = self::location_data( $e );
+		if ( '' === $loc['details'] ) {
+			return '';
+		}
+		return '<p class="nld-location-details" style="color:#6c757d;font-size:0.875rem;font-style:italic;margin-top:0.5rem;">Location details: ' . esc_html( $loc['details'] ) . '</p>';
 	}
 
 	/** Buttons for one event: Register (until it is over), Results, Photos. Each is [label, url]. */

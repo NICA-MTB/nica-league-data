@@ -24,6 +24,12 @@ final class NLD_Admin {
 		add_action( 'save_post', array( __CLASS__, 'save' ), 10, 2 );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_action( 'pre_get_posts', array( __CLASS__, 'default_order' ) );
+		add_action( 'admin_footer-edit-tags.php', array( __CLASS__, 'location_term_screen_tweaks' ) );
+		add_action( 'admin_footer-term.php', array( __CLASS__, 'location_term_screen_tweaks' ) );
+		add_action( 'nld_event_location_add_form_fields', array( __CLASS__, 'location_add_fields' ) );
+		add_action( 'nld_event_location_edit_form_fields', array( __CLASS__, 'location_edit_fields' ) );
+		add_action( 'created_nld_event_location', array( __CLASS__, 'save_location_meta' ) );
+		add_action( 'edited_nld_event_location', array( __CLASS__, 'save_location_meta' ) );
 		add_filter( 'enter_title_here', array( __CLASS__, 'title_placeholder' ), 10, 2 );
 		add_filter( 'wp_insert_post_data', array( __CLASS__, 'prefix_event_slug' ), 10, 2 );
 		foreach ( array_keys( NLD_Fields::schema() ) as $type ) {
@@ -213,6 +219,113 @@ final class NLD_Admin {
 		}
 		return $parent;
 	}
+
+	public static function location_term_screen_tweaks() {
+		$screen = get_current_screen();
+		if ( ! $screen || 'nld_event_location' !== $screen->taxonomy ) {
+			return;
+		}
+		?>
+		<style>
+			.taxonomy-nld_event_location .term-slug-wrap,
+			.taxonomy-nld_event_location .column-slug { display: none; }
+		</style>
+		<script>
+		(function () {
+			var nameLabel = document.querySelector('label[for="tag-name"], label[for="name"]');
+			if (nameLabel) { nameLabel.textContent = 'Venue Name'; }
+			var nameDesc = document.querySelector('#tag-name ~ p, #name ~ p.description');
+			if (nameDesc) { nameDesc.textContent = 'The venue name shown on event cards and event pages.'; }
+			var descLabel = document.querySelector('label[for="tag-description"], label[for="description"]');
+			if (descLabel) { descLabel.textContent = 'Location details (optional)'; }
+			var descHelp = document.querySelector('#tag-description ~ p, #description ~ p.description');
+			if (descHelp) { descHelp.textContent = 'Shown in small italic text under the map on the event page (prefixed with "Location details:").'; }
+		})();
+		</script>
+		<?php
+	}
+
+	public static function location_add_fields() {
+	wp_nonce_field( 'nld_save_location_meta', 'nld_location_nonce' );
+	?>
+	<div class="form-field">
+		<label for="nld-loc-address">Address</label>
+		<input type="text" name="nld_loc[address]" id="nld-loc-address" value="" />
+		<p>Street address or city/state for display and default directions.</p>
+	</div>
+	<div class="form-field">
+		<label for="nld-loc-lat">Latitude (optional)</label>
+		<input type="number" step="any" min="-90" max="90" name="nld_loc[latitude]" id="nld-loc-lat" value="" />
+	</div>
+	<div class="form-field">
+		<label for="nld-loc-lng">Longitude (optional)</label>
+		<input type="number" step="any" min="-180" max="180" name="nld_loc[longitude]" id="nld-loc-lng" value="" />
+		<p>If set, the map pin and default Directions link use these coordinates instead of the typed address.</p>
+	</div>
+	<div class="form-field">
+		<label for="nld-loc-directions">Custom directions link (optional)</label>
+		<input type="url" name="nld_loc[directions_url]" id="nld-loc-directions" value="" placeholder="https://maps.google.com/..." />
+		<p>Overrides both coordinates and address for the Directions button.</p>
+	</div>
+	<?php
+}
+
+public static function location_edit_fields( $term ) {
+	wp_nonce_field( 'nld_save_location_meta', 'nld_location_nonce' );
+	$address    = (string) get_term_meta( $term->term_id, '_nld_address', true );
+	$lat        = (string) get_term_meta( $term->term_id, '_nld_latitude', true );
+	$lng        = (string) get_term_meta( $term->term_id, '_nld_longitude', true );
+	$directions = (string) get_term_meta( $term->term_id, '_nld_directions_url', true );
+	?>
+	<tr class="form-field">
+		<th scope="row"><label for="nld-loc-address">Address</label></th>
+		<td><input type="text" name="nld_loc[address]" id="nld-loc-address" value="<?php echo esc_attr( $address ); ?>" /></td>
+	</tr>
+	<tr class="form-field">
+		<th scope="row"><label for="nld-loc-lat">Latitude (optional)</label></th>
+		<td><input type="number" step="any" min="-90" max="90" name="nld_loc[latitude]" id="nld-loc-lat" value="<?php echo esc_attr( $lat ); ?>" /></td>
+	</tr>
+	<tr class="form-field">
+		<th scope="row"><label for="nld-loc-lng">Longitude (optional)</label></th>
+		<td>
+			<input type="number" step="any" min="-180" max="180" name="nld_loc[longitude]" id="nld-loc-lng" value="<?php echo esc_attr( $lng ); ?>" />
+			<p class="description">If set, the map pin and default Directions link use these coordinates instead of the typed address.</p>
+		</td>
+	</tr>
+	<tr class="form-field">
+		<th scope="row"><label for="nld-loc-directions">Custom directions link (optional)</label></th>
+		<td>
+			<input type="url" name="nld_loc[directions_url]" id="nld-loc-directions" value="<?php echo esc_attr( $directions ); ?>" placeholder="https://maps.google.com/..." />
+			<p class="description">Overrides both coordinates and address for the Directions button.</p>
+		</td>
+	</tr>
+	<?php
+}
+
+public static function save_location_meta( $term_id ) {
+	if ( ! isset( $_POST['nld_location_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nld_location_nonce'] ) ), 'nld_save_location_meta' ) ) {
+		return;
+	}
+	if ( ! current_user_can( 'manage_categories' ) || empty( $_POST['nld_loc'] ) || ! is_array( $_POST['nld_loc'] ) ) {
+		return;
+	}
+	$raw = wp_unslash( $_POST['nld_loc'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+
+	$fields = array(
+		'address'        => sanitize_text_field( (string) ( $raw['address'] ?? '' ) ),
+		'latitude'       => NLD_Util::clean_number( $raw['latitude'] ?? '', -90, 90 ),
+		'longitude'      => NLD_Util::clean_number( $raw['longitude'] ?? '', -180, 180 ),
+		'directions_url' => NLD_Util::clean_url( $raw['directions_url'] ?? '' ),
+	);
+
+	foreach ( $fields as $key => $val ) {
+		if ( '' === $val ) {
+			delete_term_meta( $term_id, '_nld_' . $key );
+		} else {
+			update_term_meta( $term_id, '_nld_' . $key, $val );
+		}
+	}
+}
 
 	/* ---------------------------------------------------------- settings + export page */
 

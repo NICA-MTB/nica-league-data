@@ -16,6 +16,7 @@ $events_url = (string) get_option( 'nld_events_url', '' );
 while ( have_posts() ) :
 	the_post();
 	$e          = NLD_Fields::record( get_the_ID() );
+	$loc        = NLD_Pages::location_data( $e );
 	$dates      = NLD_Util::format_dates( $e['start_date'], $e['end_date'] );
 	$where      = NLD_Pages::where( $e );
 	$maps_link  = NLD_Pages::maps_link( $e );
@@ -35,9 +36,9 @@ while ( have_posts() ) :
 					<div class="nld-hero__meta"><?php echo NLD_Pages::icon( 'calendar' ); // phpcs:ignore WordPress.Security.EscapeOutput ?> <span><?php echo esc_html( $dates ); ?></span></div>
 				<?php endif; ?>
 				<?php if ( '' !== $where ) : ?>
-					<div class="nld-hero__meta"><?php echo NLD_Pages::icon( 'pin' ); // phpcs:ignore WordPress.Security.EscapeOutput ?> <span><?php echo esc_html( '' !== $e['venue'] ? $e['venue'] : $e['address'] ); ?></span></div>
-					<?php if ( '' !== $e['venue'] && '' !== $e['address'] ) : ?>
-						<div class="nld-hero__address"><?php echo esc_html( $e['address'] ); ?></div>
+					<div class="nld-hero__meta"><?php echo NLD_Pages::icon( 'pin' ); // phpcs:ignore WordPress.Security.EscapeOutput ?> <span><?php echo esc_html( '' !== $loc['venue'] ? $loc['venue'] : $loc['address'] ); ?></span></div>
+					<?php if ( '' !== $loc['venue'] && '' !== $loc['address'] ) : ?>
+						<div class="nld-hero__address"><?php echo esc_html( $loc['address'] ); ?></div>
 					<?php endif; ?>
 				<?php endif; ?>
 			</div>
@@ -72,10 +73,10 @@ while ( have_posts() ) :
 							<div class="nld-fact">
 								<div class="nld-fact__label"><?php echo NLD_Pages::icon( 'pin' ); // phpcs:ignore WordPress.Security.EscapeOutput ?> Location</div>
 								<div class="nld-fact__value">
-									<?php if ( '' !== $e['venue'] ) : ?>
-										<strong><?php echo esc_html( $e['venue'] ); ?></strong><br />
+									<?php if ( '' !== $loc['venue'] ) : ?>
+										<strong><?php echo esc_html( $loc['venue'] ); ?></strong><br />
 									<?php endif; ?>
-									<?php echo esc_html( $e['address'] ); ?>
+									<?php echo esc_html( $loc['address'] ); ?>
 									<?php if ( '' !== $maps_link ) : ?>
 										<br /><a href="<?php echo esc_url( $maps_link ); ?>" target="_blank" rel="noopener noreferrer">Get directions</a>
 									<?php endif; ?>
@@ -86,7 +87,8 @@ while ( have_posts() ) :
 
 					<?php if ( '' !== $maps_embed ) : ?>
 						<div class="nld-map">
-							<iframe title="<?php echo esc_attr( 'Map of ' . ( '' !== $e['venue'] ? $e['venue'] : $e['address'] ) ); ?>" src="<?php echo esc_url( $maps_embed ); ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+							<iframe title="<?php echo esc_attr( 'Map of ' . ( '' !== $loc['venue'] ? $loc['venue'] : $loc['address'] ) ); ?>" src="<?php echo esc_url( $maps_embed ); ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+							<?php echo NLD_Pages::location_details_html( $e ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 						</div>
 					<?php endif; ?>
 
