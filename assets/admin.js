@@ -69,4 +69,61 @@
 				.catch(function () { status.textContent = 'Lookup failed. Enter the latitude and longitude by hand.'; });
 		}
 	});
+	document.addEventListener('change', function (e) {
+		var select = e.target.closest && e.target.closest('[data-nld-venue-select]');
+		if (!select) { return; }
+
+		var picker = select.closest('[data-nld-venue-picker]');
+		var venueInput = picker ? picker.querySelector('input[name="nld[venue]"]') : null;
+		var addressInput = document.getElementById('nld-address');
+		var opt = select.options[select.selectedIndex];
+		var addr = opt ? (opt.getAttribute('data-address') || '') : '';
+
+		if (venueInput) {
+			venueInput.value = select.value;
+		}
+		if (addressInput && (!addressInput.value.trim() || addressInput.dataset.autofilled === '1')) {
+			addressInput.value = addr;
+			addressInput.dataset.autofilled = addr ? '1' : '';
+		}
+	});
+
+	document.addEventListener('click', function (e) {
+		var addBtn = e.target.closest && e.target.closest('[data-nld-add-venue]');
+		if (addBtn) {
+			e.preventDefault();
+			var picker = addBtn.closest('[data-nld-venue-picker]');
+			var selectWrap = picker.querySelector('.nld-venue-select-wrap');
+			var customWrap = picker.querySelector('.nld-venue-custom-wrap');
+			var venueInput = picker.querySelector('input[name="nld[venue]"]');
+			var addressInput = document.getElementById('nld-address');
+
+			selectWrap.hidden = true;
+			customWrap.hidden = false;
+			if (venueInput) {
+				venueInput.value = '';
+				venueInput.focus();
+			}
+			if (addressInput) {
+				addressInput.value = '';
+				addressInput.dataset.autofilled = '';
+			}
+			return;
+		}
+
+		var backBtn = e.target.closest && e.target.closest('[data-nld-pick-existing]');
+		if (backBtn) {
+			e.preventDefault();
+			var picker2 = backBtn.closest('[data-nld-venue-picker]');
+			var selectWrap2 = picker2.querySelector('.nld-venue-select-wrap');
+			var customWrap2 = picker2.querySelector('.nld-venue-custom-wrap');
+			var select2 = picker2.querySelector('[data-nld-venue-select]');
+
+			customWrap2.hidden = true;
+			selectWrap2.hidden = false;
+			if (select2) {
+				select2.dispatchEvent(new Event('change', { bubbles: true }));
+			}
+		}
+	});
 })();

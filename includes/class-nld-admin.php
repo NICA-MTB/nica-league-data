@@ -73,6 +73,30 @@ final class NLD_Admin {
 				'rewrite'           => false,
 			)
 		);
+		register_taxonomy(
+			'nld_event_location',
+			'nld_event',
+			array(
+				'labels'            => array(
+					'name'          => 'Event locations',
+					'singular_name' => 'Event location',
+					'menu_name'     => 'Event locations',
+					'add_new_item'  => 'Add event location',
+					'edit_item'     => 'Edit event location',
+					'search_items'  => 'Search event locations',
+					'not_found'     => 'No event locations yet.',
+					'all_items'     => 'All event locations',
+				),
+				'public'            => false,
+				'show_ui'           => true,
+				'show_in_menu'      => false, // added explicitly under Events menu in menu()
+				'show_in_rest'      => false,
+				'show_admin_column' => false,
+				'hierarchical'      => false,
+				'meta_box_cb'       => false,
+				'rewrite'           => false,
+			)
+		);
 		self::seed_types();
 		foreach ( NLD_Fields::schema() as $type => $def ) {
 			$is_event = 'nld_event' === $type;
@@ -132,6 +156,7 @@ final class NLD_Admin {
 		add_submenu_page( self::MENU_EVENTS, 'All Events', 'All events', 'edit_posts', 'edit.php?post_type=nld_event' );
 		add_submenu_page( self::MENU_EVENTS, 'Add New Event', 'Add new event', 'edit_posts', 'post-new.php?post_type=nld_event' );
 		add_submenu_page( self::MENU_EVENTS, 'Event categories', 'Event categories', 'manage_categories', 'edit-tags.php?taxonomy=nld_event_type&post_type=nld_event' );
+		add_submenu_page( self::MENU_EVENTS, 'Event locations', 'Event locations', 'manage_categories', 'edit-tags.php?taxonomy=nld_event_location&post_type=nld_event' );
 		add_submenu_page( self::MENU_EVENTS, 'Event styling', 'Event settings', 'edit_posts', 'nld-event-styling', array( __CLASS__, 'styling_page' ) );
 	}
 
@@ -159,6 +184,7 @@ final class NLD_Admin {
 				'edit.php?post_type=nld_event',
 				'post-new.php?post_type=nld_event',
 				'edit-tags.php?taxonomy=nld_event_type&post_type=nld_event',
+				'edit-tags.php?taxonomy=nld_event_location&post_type=nld_event',
 				'nld-event-styling',
 			);
 			$items = array_values( $submenu[ self::MENU_EVENTS ] );
@@ -182,7 +208,7 @@ final class NLD_Admin {
 		if ( ! $screen ) {
 			return $parent;
 		}
-		if ( 'nld_event_type' === $screen->taxonomy || 'nld_event' === $screen->post_type ) {
+		if ( 'nld_event_type' === $screen->taxonomy || 'nld_event_location' === $screen->taxonomy || 'nld_event' === $screen->post_type ) {
 			return self::MENU_EVENTS;
 		}
 		return $parent;
