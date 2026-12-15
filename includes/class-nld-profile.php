@@ -266,14 +266,6 @@ final class NLD_Profile {
 
 	/* ------------------------------------------------------------ front end */
 
-	public static function shortcodes() {
-		$tags = array_merge( array_keys( self::flat() ), array_keys( self::custom() ), array( 'year' ) );
-		foreach ( $tags as $k ) {
-			add_shortcode( 'league_' . $k, array( __CLASS__, 'render' ) );
-		}
-		add_shortcode( 'league_social_icons', array( __CLASS__, 'render_social_icons' ) );
-	}
-
 	/** [league_name]  [league_facebook link="yes"]  [league_logo_circle width="120"]  [league_logo_oval url="yes"] */
 	public static function render( $atts, $content, $tag ) {
 		$key  = substr( (string) $tag, 7 );
