@@ -990,11 +990,28 @@ a.nld-btn--outline:not([target])::after {
 .nld-card__date {
   font-size: 1.05em;
   opacity: 0.95;
+  flex: 1 1 auto;
+  min-width: max-content;
 }
 .nld-card__badges {
   display: flex;
   gap: 5px;
-  margin-top: 15px;
+  /*margin-top: 15px;*/
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+@media (max-width: 768px) {
+  .nld-card__badges {
+    justify-content: flex-start;
+    margin-left: 0;
+    flex-basis: 100%;
+    margin-top: 8px;
+  }
+  .nld-card .nld-card__title {
+    margin-top: 12px !important;
+  }
 }
 .nld-card__badges .nld-badge {
   font-size: .6em !important;
@@ -1003,7 +1020,8 @@ a.nld-btn--outline:not([target])::after {
   color: #fff !important;
 }
 .nld-card__title {
-  margin-bottom: 8px !important;
+  margin-top: 5px !important;
+  margin-bottom: 12px !important;
   font-size: clamp(1.5rem, 11cqi, 3rem);
   line-height: 1.05;
   overflow-wrap: anywhere;

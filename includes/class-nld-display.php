@@ -137,7 +137,7 @@ final class NLD_Display {
 			$url   = NLD_Pages::url( $e['id'] );
 			$btns  = NLD_Pages::buttons_html( $e );
 			if ( '' !== $url ) {
-				$btns .= '<a class="nld-btn nld-btn--outline leaguePrimaryBtn" href="' . esc_url( $url ) . '">View Details</a>';
+				$btns .= '<a class="leaguePrimaryBtn nld-btn nld-btn--outline" href="' . esc_url( $url ) . '">View Details</a>';
 			}
 
 			$date_label = self::format_event_date_smart( $e['start_date'], $e['end_date'], $today );
@@ -161,10 +161,15 @@ final class NLD_Display {
 
 			$hidden_attr = ( $per_page > 0 && $idx >= $per_page ) ? ' hidden' : '';
 
+			$top_left = '<div class="nld-card__date">' . esc_html( $date_label ) . '</div>';
+			$top_row  = '<div class="nld-card__top">'
+				. $top_left
+				. ( '' !== $badges ? '<div class="nld-card__badges">' . $badges . '</div>' : '' )
+				. '</div>';
+
 			$cards .= '<article class="nld-card' . ( NLD_Pages::is_past( $e ) ? ' nld-card--past' : '' ) . '" data-type="' . esc_attr( $e['event_type_slug'] ) . '"' . $hidden_attr . '>'
 				. '<div class="nld-card__body">'
-				. '<div class="nld-card__date">' . esc_html( $date_label ) . '</div>'
-				. ( '' !== $badges ? '<div class="nld-card__badges">' . $badges . '</div>' : '' )
+				. $top_row
 				. '<h3 class="nld-card__title">' . self::title_html( $e ) . '</h3>'
 				. $where_html
 				. '</div>'
