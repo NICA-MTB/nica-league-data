@@ -168,22 +168,62 @@ final class NLD_Pages {
 		return '<p class="nld-location-details" style="color:#6c757d;font-size:0.875rem;font-style:italic;margin-top:0.5rem;">Location details: ' . esc_html( $loc['details'] ) . '</p>';
 	}
 
-	/** Buttons for one event: Register (until it is over), Results, Photos. Each is [label, url]. */
+	/** Buttons for one event: Register (until it is over), Results, Photos, and any custom buttons. Each is [label, url, type]. */
 	public static function buttons( array $e ) {
 		$b = array();
-		if ( '' !== $e['registration_url'] && ! self::is_past( $e ) ) {
+
+		// Legacy fallback if an older event still has registration_url saved.
+		if ( ! empty( $e['registration_url'] ) && ! self::is_past( $e ) ) {
 			$b[] = array( 'Register', $e['registration_url'], 'register' );
 		}
-		return array_merge( $b, NLD_Util::link_buttons( $e['results'], $e['photos'] ) );
+
+		if ( ! empty( $e['custom_buttons'] ) && is_array( $e['custom_buttons'] ) ) {
+			foreach ( $e['custom_buttons'] as $idx => $row ) {
+				$label = isset( $row['label'] ) ? trim( (string) $row['label'] ) : '';
+				$url   = isset( $row['url'] ) ? trim( (string) $row['url'] ) : '';
+				if ( '' === $url ) {
+					continue;
+				}
+				$display_label = '' !== $label ? $label : 'More info';
+				$is_primary    = ( 0 === strcasecmp( $display_label, 'Register' ) || ( 0 === $idx && empty( $b ) ) );
+				$b[]           = array( $display_label, $url, $is_primary ? 'register' : 'custom' );
+			}
+		}
+
+		$link_btns = NLD_Util::link_buttons(
+			is_array( $e['results'] ?? null ) ? $e['results'] : array(),
+			is_array( $e['photos'] ?? null ) ? $e['photos'] : array()
+		);
+		$b = array_merge( $b, $link_btns );
+
+		$results_page = self::results_page_url( $e );
+		if ( '' !== $results_page && ( ! empty( $e['results'] ) || ! empty( $e['photos'] ) ) ) {
+			$b[] = array( 'Results & Photos', $results_page, 'results-page' );
+		}
+
+		return $b;
 	}
 
 	public static function buttons_html( array $e ) {
 		$html = '';
 		foreach ( self::buttons( $e ) as $b ) {
-			$class = 'register' === $b[2] ? 'leaguePrimaryBtn nld-btn' : 'nld-btn nld-btn--outline'; // Register is the one filled button; Results and Photos are outlined
-			$html .= '<a class="' . $class . '" href="' . esc_url( $b[1] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $b[0] ) . '</a>';
+			$class = 'register' === $b[2] ? 'leaguePrimaryBtn nld-btn' : 'nld-btn nld-btn--outline';
+			$html .= '<a class="' . esc_attr( $class ) . '" href="' . esc_url( $b[1] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $b[0] ) . '</a>';
 		}
 		return $html;
+	}
+
+	public static function results_page_url( array $e = array() ) {
+		$url = (string) apply_filters( 'nld_results_url', (string) get_option( 'nld_results_url', '' ), $e );
+		$url = NLD_Util::clean_url( $url );
+		if ( '' === $url ) {
+			return '';
+		}
+		// Optional: if an event has a start_date year, pass ?yr=YYYY when linking to the [event-results] page.
+		if ( ! empty( $e['start_date'] ) && preg_match( '/^(20\d{2})/', (string) $e['start_date'], $m ) ) {
+			$url = add_query_arg( 'yr', $m[1], $url );
+		}
+		return $url;
 	}
 
 	public static function icon( $name ) {

@@ -240,7 +240,7 @@ final class NLD_Admin {
 			var descLabel = document.querySelector('label[for="tag-description"], label[for="description"]');
 			if (descLabel) { descLabel.textContent = 'Location details (optional)'; }
 			var descHelp = document.querySelector('#tag-description ~ p, #description ~ p.description');
-			if (descHelp) { descHelp.textContent = 'Shown in small italic text under the map on the event page (prefixed with "Location details:").'; }
+			if (descHelp) { descHelp.textContent = 'Shown in small italic text under the map on the event page.'; }
 		})();
 		</script>
 		<?php

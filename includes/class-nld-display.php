@@ -63,20 +63,40 @@ final class NLD_Display {
 
 	/* ------------------------------------------------------------ [league-events] */
 
-	/** [league-events show="upcoming|past|all" type="" limit="-1" columns="1" filter="yes|no"] */
+	/** [league-events show="upcoming|past|all" type="" limit="-1" events_per_page="" columns="1" column="" filter="yes|no"] */
 	public static function events( $atts ) {
 		self::enqueue();
-		$a       = shortcode_atts( array( 'show' => 'upcoming', 'type' => '', 'limit' => -1, 'columns' => 1, 'filter' => 'yes' ), $atts, 'league-events' );
-		$show    = in_array( $a['show'], array( 'upcoming', 'past', 'all' ), true ) ? $a['show'] : 'upcoming';
-		$columns = max( 1, min( 4, (int) $a['columns'] ) );
-		$limit   = (int) $a['limit'];
-		$want    = sanitize_title( $a['type'] );
-		$today   = wp_date( 'Y-m-d' );
+		$a = shortcode_atts(
+			array(
+				'show'            => 'upcoming',
+				'type'            => '',
+				'limit'           => -1,
+				'events_per_page' => '',
+				'columns'         => 1,
+				'column'          => '',
+				'filter'          => 'yes',
+			),
+			$atts,
+			'league-events'
+		);
+
+		$show     = in_array( $a['show'], array( 'upcoming', 'past', 'all' ), true ) ? $a['show'] : 'upcoming';
+		$raw_col  = '' !== trim( (string) $a['column'] ) ? $a['column'] : $a['columns'];
+		$columns  = max( 1, min( 4, (int) $raw_col ) );
+		$per_page = '' !== trim( (string) $a['events_per_page'] ) ? max( 0, (int) $a['events_per_page'] ) : 0;
+		$limit    = (int) $a['limit'];
+		$want     = sanitize_title( $a['type'] );
+		$today    = wp_date( 'Y-m-d' );
 
 		$posts = get_posts(
 			array(
-				'post_type' => 'nld_event', 'post_status' => 'publish', 'numberposts' => -1, 'suppress_filters' => true,
-				'meta_key' => NLD_Fields::META . 'start_date', 'orderby' => 'meta_value', 'order' => 'ASC', // phpcs:ignore WordPress.DB.SlowDBQuery
+				'post_type'        => 'nld_event',
+				'post_status'      => 'publish',
+				'numberposts'      => -1,
+				'suppress_filters' => true,
+				'meta_key'         => NLD_Fields::META . 'start_date',
+				'orderby'          => 'meta_value',
+				'order'            => 'ASC', // phpcs:ignore WordPress.DB.SlowDBQuery
 			)
 		);
 		$list  = array();
@@ -96,7 +116,7 @@ final class NLD_Display {
 			$list[] = $e;
 		}
 		if ( 'past' === $show ) {
-			$list = array_reverse( $list ); // newest first
+			$list = array_reverse( $list );
 		}
 		if ( $limit > 0 ) {
 			$list = array_slice( $list, 0, $limit );
@@ -108,7 +128,7 @@ final class NLD_Display {
 		$pin_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-5.35 7-11a7 7 0 1 0-14 0c0 5.65 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
 		$cards   = '';
 
-		foreach ( $list as $e ) {
+		foreach ( $list as $idx => $e ) {
 			if ( '' !== $e['event_type'] ) {
 				$types[ $e['event_type_slug'] ] = $e['event_type'];
 			}
@@ -139,7 +159,9 @@ final class NLD_Display {
 				$where_html = '<div class="nld-card__where">' . $pin_svg . '<span>' . $where_text . '</span></div>';
 			}
 
-			$cards .= '<article class="nld-card' . ( NLD_Pages::is_past( $e ) ? ' nld-card--past' : '' ) . '" data-type="' . esc_attr( $e['event_type_slug'] ) . '">'
+			$hidden_attr = ( $per_page > 0 && $idx >= $per_page ) ? ' hidden' : '';
+
+			$cards .= '<article class="nld-card' . ( NLD_Pages::is_past( $e ) ? ' nld-card--past' : '' ) . '" data-type="' . esc_attr( $e['event_type_slug'] ) . '"' . $hidden_attr . '>'
 				. '<div class="nld-card__body">'
 				. '<div class="nld-card__date">' . esc_html( $date_label ) . '</div>'
 				. ( '' !== $badges ? '<div class="nld-card__badges">' . $badges . '</div>' : '' )
@@ -150,7 +172,7 @@ final class NLD_Display {
 				. '</article>';
 		}
 
-		$out = '<div class="nld-events-wrap" data-nld-events>';
+		$out = '<div class="nld-events-wrap" data-nld-events data-per-page="' . (int) $per_page . '">';
 		if ( 'no' !== strtolower( trim( $a['filter'] ) ) && count( $types ) > 1 ) {
 			$out .= '<div class="nld-filters" role="group" aria-label="Filter events by type"><button type="button" class="nld-filter" data-type="" aria-pressed="true">All</button>';
 			foreach ( $types as $slug => $name ) {
@@ -158,7 +180,17 @@ final class NLD_Display {
 			}
 			$out .= '</div>';
 		}
-		return $out . '<div class="nld-events" style="--nld-cols:' . (int) $columns . '">' . $cards . '</div><div class="nld-events-none" hidden>No events of this type.</div></div>';
+
+		$show_more = '';
+		if ( $per_page > 0 && count( $list ) > $per_page ) {
+			$show_more = '<div class="nld-events-more-wrap"><button type="button" class="nld-btn nld-btn--outline nld-events-more" data-nld-events-more>Show More</button></div>';
+		}
+
+		return $out
+			. '<div class="nld-events" style="--nld-cols:' . (int) $columns . '">' . $cards . '</div>'
+			. $show_more
+			. '<div class="nld-events-none" hidden>No events of this type.</div>'
+			. '</div>';
 	}
 
 	private static function format_event_date_smart( string $start_date, string $end_date, string $today_ymd ): string {
@@ -268,7 +300,7 @@ final class NLD_Display {
 				. '<div class="nld-result__body"><div class="nld-result__title">' . self::title_html( $e ) . '</div><div class="nld-result__meta">' . esc_html( $dates . ( '' !== $where ? '  ·  ' . $where : '' ) ) . '</div>'
 				. '<div class="nld-result__links">';
 			foreach ( $buttons as $b ) {
-				$out .= '<a class="nld-btn nld-btn--outline leaguePrimaryBtn" href="' . esc_url( $b[1] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $b[0] ) . '</a>';
+				$out .= '<a class="leaguePrimaryBtn nld-btn" href="' . esc_url( $b[1] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $b[0] ) . '</a>';
 			}
 			$out .= '</div></div>';
 			$out .= '</div></article>';

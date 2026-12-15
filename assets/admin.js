@@ -2,6 +2,62 @@
 	'use strict';
 	function $all(root, sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); }
 
+	function escapeHtml(str) {
+		var div = document.createElement('div');
+		div.textContent = str || '';
+		return div.innerHTML;
+	}
+
+	function renderVenuePreview(picker) {
+		if (!picker) { return; }
+		var selectEl = picker.querySelector('[data-nld-venue-select]');
+		var previewEl = picker.querySelector('[data-nld-venue-preview]');
+		var selectWrap = picker.querySelector('.nld-venue-select-wrap');
+		if (!selectEl || !previewEl) { return; }
+
+		if (selectWrap && selectWrap.hidden) {
+			previewEl.style.display = 'none';
+			previewEl.innerHTML = '';
+			return;
+		}
+
+		var opt = selectEl.options[selectEl.selectedIndex];
+		if (!opt || !opt.value) {
+			previewEl.style.display = 'none';
+			previewEl.innerHTML = '';
+			return;
+		}
+
+		var address = opt.getAttribute('data-address') || '';
+		var coords = opt.getAttribute('data-coords') || '';
+		var directions = opt.getAttribute('data-directions') || '';
+		var details = opt.getAttribute('data-details') || '';
+		var editUrl = opt.getAttribute('data-edit-url') || '';
+		var lines = [];
+
+		if (address) {
+			lines.push('<div><strong>Address:</strong> ' + escapeHtml(address) + '</div>');
+		}
+		if (coords) {
+			lines.push('<div><strong>Coordinates:</strong> ' + escapeHtml(coords) + '</div>');
+		}
+		if (directions) {
+			lines.push('<div><strong>Custom directions:</strong> <a href="' + encodeURI(directions) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(directions) + '</a></div>');
+		}
+		if (details) {
+			lines.push('<div style="margin-top:4px;font-style:italic;color:#50575e;">' + escapeHtml(details) + '</div>');
+		}
+		if (!address && !coords && !directions && !details) {
+			lines.push('<div style="color:#646970;">No saved address, coordinates, or details yet for this location.</div>');
+		}
+		if (editUrl) {
+			lines.push('<div style="margin-top:6px;"><a href="' + encodeURI(editUrl) + '" target="_blank" rel="noopener noreferrer">Edit location details &nearr;</a></div>');
+		}
+
+		previewEl.innerHTML = lines.join('');
+		previewEl.style.display = 'block';
+	}
+
 	/* Image fields: pick from the media library. */
 	document.addEventListener('click', function (e) {
 		var pick = e.target.closest && e.target.closest('[data-nld-pick]');
@@ -67,28 +123,10 @@
 					status.textContent = 'Found: ' + res[0].display_name;
 				})
 				.catch(function () { status.textContent = 'Lookup failed. Enter the latitude and longitude by hand.'; });
+			return;
 		}
-	});
-	document.addEventListener('change', function (e) {
-		var select = e.target.closest && e.target.closest('[data-nld-venue-select]');
-		if (!select) { return; }
 
-		var picker = select.closest('[data-nld-venue-picker]');
-		var venueInput = picker ? picker.querySelector('input[name="nld[venue]"]') : null;
-		var addressInput = document.getElementById('nld-address');
-		var opt = select.options[select.selectedIndex];
-		var addr = opt ? (opt.getAttribute('data-address') || '') : '';
-
-		if (venueInput) {
-			venueInput.value = select.value;
-		}
-		if (addressInput && (!addressInput.value.trim() || addressInput.dataset.autofilled === '1')) {
-			addressInput.value = addr;
-			addressInput.dataset.autofilled = addr ? '1' : '';
-		}
-	});
-
-	document.addEventListener('click', function (e) {
+		/* Venue picker: switch between saved location dropdown and new venue input. */
 		var addBtn = e.target.closest && e.target.closest('[data-nld-add-venue]');
 		if (addBtn) {
 			e.preventDefault();
@@ -96,7 +134,6 @@
 			var selectWrap = picker.querySelector('.nld-venue-select-wrap');
 			var customWrap = picker.querySelector('.nld-venue-custom-wrap');
 			var venueInput = picker.querySelector('input[name="nld[venue]"]');
-			var addressInput = document.getElementById('nld-address');
 
 			selectWrap.hidden = true;
 			customWrap.hidden = false;
@@ -104,10 +141,7 @@
 				venueInput.value = '';
 				venueInput.focus();
 			}
-			if (addressInput) {
-				addressInput.value = '';
-				addressInput.dataset.autofilled = '';
-			}
+			renderVenuePreview(picker);
 			return;
 		}
 
@@ -124,6 +158,22 @@
 			if (select2) {
 				select2.dispatchEvent(new Event('change', { bubbles: true }));
 			}
+			renderVenuePreview(picker2);
 		}
 	});
+
+	document.addEventListener('change', function (e) {
+		var select = e.target.closest && e.target.closest('[data-nld-venue-select]');
+		if (!select) { return; }
+
+		var picker = select.closest('[data-nld-venue-picker]');
+		var venueInput = picker ? picker.querySelector('input[name="nld[venue]"]') : null;
+
+		if (venueInput) {
+			venueInput.value = select.value;
+		}
+		renderVenuePreview(picker);
+	});
+
+	$all(document, '[data-nld-venue-picker]').forEach(renderVenuePreview);
 })();

@@ -963,10 +963,11 @@ a.nld-btn--outline:not([target])::after {
   flex-direction: column;
   gap: 8px;
   margin: 0 !important;
-  padding: clamp(24px, 4vw, 40px) !important;
+  padding: 40px !important;
   border-radius: 16px;
-  background: var(--nld-dark);
-  color: #fff;
+  background: #fff;
+  color: var(--nld-ink);
+  border: 1px solid var(--nld-line);
 }
 .nld-card--past {
   filter: saturate(0.8);
@@ -984,14 +985,25 @@ a.nld-btn--outline:not([target])::after {
 .nld-events .nld-card .nld-card__where a,
 .nld-events .nld-card .nld-card__title,
 .nld-events .nld-card .nld-card__title a {
-  color: #fff !important;
+  color: var(--nld-ink) !important;
 }
 .nld-card__date {
   font-size: 1.05em;
   opacity: 0.95;
 }
+.nld-card__badges {
+  display: flex;
+  gap: 5px;
+  margin-top: 15px;
+}
+.nld-card__badges .nld-badge {
+  font-size: .6em !important;
+  background: var(--leaguePrimaryColor) !important;
+  padding: 5px 10px;
+  color: #fff !important;
+}
 .nld-card__title {
-  margin: 0;
+  margin-bottom: 8px !important;
   font-size: clamp(1.5rem, 11cqi, 3rem);
   line-height: 1.05;
   overflow-wrap: anywhere;
@@ -1007,8 +1019,17 @@ a.nld-btn--outline:not([target])::after {
   text-underline-offset: 6px;
 }
 .nld-card__where {
-  font-size: 1.3em;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 1em;
   line-height: 1.35;
+}
+.nld-card__where svg {
+  height: 16px;
+  width: 16px;
+  flex: none;
+  display: block;
 }
 .nld-card__where a {
   text-decoration: none !important;
@@ -1022,6 +1043,9 @@ a.nld-btn--outline:not([target])::after {
   flex-wrap: wrap;
   gap: 14px;
   margin-top: 18px;
+}
+.nld-card a.leaguePrimaryBtn.nld-btn {
+  font-size: 0.8em !important;
 }
 .nld-badge {
   display: inline-block;
@@ -1054,6 +1078,11 @@ a.nld-btn--outline:not([target])::after {
 .nld-btn:focus-visible {
   outline: 3px solid var(--nld-accent);
   outline-offset: 2px;
+}
+.nld-events-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 24px;
 }
 
 /* ---------- Event page ---------- */

@@ -66,16 +66,18 @@ final class NLD_Fields {
 				'fields'   => array(
 					self::f( 'start_date', 'Start date', 'date', array( 'half' => true ) ),
 					self::f( 'end_date', 'End date', 'date', array( 'half' => true, 'help' => 'Leave blank for a one-day event.' ) ),
-					self::f( 'event_type', 'Event type', 'term', array( 'taxonomy' => 'nld_event_type', 'help' => 'Pick from the list. Add or rename types under League Data > Event types.' ) ),
+					self::f( 'event_type', 'Event type', 'term', array( 'taxonomy' => 'nld_event_type', 'help' => 'Pick from the list. Add or rename types under Events > Event categories.' ) ),
 					self::f( 'has_page', 'Event page', 'checkbox', array( 'check_label' => 'Give this event its own page', 'help' => 'Checked: the event gets a page with the description, map and buttons, and its title links to it. Unchecked: it only appears in lists.' ) ),
 					self::f( 'image', 'Header image', 'image', array( 'help' => 'Optional. Shown behind the title on the event page.' ) ),
-					self::f( 'venue', 'Venue', 'venue' ),
-					self::f( 'address', 'Address' ),
-					self::f( 'registration_url', 'Registration link', 'url' ),
+					self::f( 'venue', 'Location', 'venue', array( 'help' => 'Pick a saved location or add a new one. Manage addresses, coordinates, and details under Events > Event locations.' ) ),
+					self::f( 'custom_buttons', 'Event buttons', 'links', array( 'add_label' => 'Add a button', 'label_placeholder' => 'Button text (e.g. Register)', 'help' => 'Add buttons like Event Flyer, Register, Volunteer, etc.' ) ),
 					self::f( 'results', 'Results links', 'links', array( 'help' => 'Add after the event. Shows on the Results & Photos page.' ) ),
 					self::f( 'photos', 'Photo links', 'links', array( 'help' => 'One row per album. A short label like "Saturday" helps when there is more than one.' ) ),
 				),
 			),
+			self::f( 'custom_buttons', 'Custom buttons', 'links', array(
+				'help' => 'Optional extra buttons on the event page/card. Add a label and URL (or paste the URL to your [event-results] page).',
+			) ),
 		);
 		$schema = apply_filters( 'nld_schema', $schema );
 		return is_array( $schema ) ? $schema : array();
@@ -168,10 +170,17 @@ final class NLD_Fields {
 		}
 
 		if ( 'nld_event' === $type ) {
-			$saved_venue   = get_post_meta( $post_id, self::META . 'venue', true );
-			$saved_address = get_post_meta( $post_id, self::META . 'address', true );
-			if ( '' !== (string) $saved_venue ) {
-				self::remember_venue( $saved_venue, $saved_address );
+			$saved_venue = trim( (string) get_post_meta( $post_id, self::META . 'venue', true ) );
+			if ( '' === $saved_venue ) {
+				wp_set_object_terms( $post_id, array(), 'nld_event_location' );
+			} else {
+				$term = term_exists( $saved_venue, 'nld_event_location' );
+				if ( ! $term ) {
+					$term = wp_insert_term( $saved_venue, 'nld_event_location' );
+				}
+				if ( ! is_wp_error( $term ) && ! empty( $term['term_id'] ) ) {
+					wp_set_object_terms( $post_id, array( (int) $term['term_id'] ), 'nld_event_location' );
+				}
 			}
 		}
 	}
@@ -283,32 +292,46 @@ final class NLD_Fields {
 				echo '<button type="button" class="button" data-nld-geocode>Find map pin from the address (or city)</button> <span class="nld-geocode-status" role="status"></span>';
 				break;
 			case 'venue':
-				$venues       = self::saved_venues();
-				$matched_key  = '';
-				foreach ( $venues as $k => $item ) {
-					if ( 0 === strcasecmp( (string) ( $item['venue'] ?? '' ), (string) $v ) ) {
-						$matched_key = $k;
+				$terms      = get_terms( array( 'taxonomy' => 'nld_event_location', 'hide_empty' => false ) );
+				$terms      = is_wp_error( $terms ) ? array() : $terms;
+				$matched_id = 0;
+				foreach ( $terms as $t ) {
+					if ( 0 === strcasecmp( $t->name, (string) $v ) ) {
+						$matched_id = (int) $t->term_id;
 						break;
 					}
 				}
-				$is_new_mode = ( '' !== (string) $v && '' === $matched_key );
+				$is_new_mode = ( '' !== (string) $v && 0 === $matched_id );
 
 				echo '<div class="nld-venue-picker" data-nld-venue-picker>';
 				echo '<div class="nld-venue-select-wrap"' . ( $is_new_mode ? ' hidden' : '' ) . '>';
 				echo '<select id="' . esc_attr( $id ) . '_select" data-nld-venue-select>';
-				echo '<option value="">— Select a saved venue —</option>';
-				foreach ( $venues as $k => $item ) {
-					$v_name = (string) ( $item['venue'] ?? '' );
-					$v_addr = (string) ( $item['address'] ?? '' );
-					echo '<option value="' . esc_attr( $v_name ) . '" data-address="' . esc_attr( $v_addr ) . '"' . selected( $matched_key, $k, false ) . '>' . esc_html( $v_name ) . '</option>';
+				echo '<option value="">— Select a saved location —</option>';
+				foreach ( $terms as $t ) {
+					$t_addr    = (string) get_term_meta( $t->term_id, '_nld_address', true );
+					$t_lat     = (string) get_term_meta( $t->term_id, '_nld_latitude', true );
+					$t_lng     = (string) get_term_meta( $t->term_id, '_nld_longitude', true );
+					$t_dir     = (string) get_term_meta( $t->term_id, '_nld_directions_url', true );
+					$t_details = trim( (string) $t->description );
+					$edit_url  = (string) get_edit_term_link( $t->term_id, 'nld_event_location', 'nld_event' );
+					echo '<option value="' . esc_attr( $t->name ) . '"'
+						. ' data-term-id="' . (int) $t->term_id . '"'
+						. ' data-address="' . esc_attr( $t_addr ) . '"'
+						. ' data-coords="' . esc_attr( ( '' !== $t_lat && '' !== $t_lng ) ? $t_lat . ', ' . $t_lng : '' ) . '"'
+						. ' data-directions="' . esc_attr( $t_dir ) . '"'
+						. ' data-details="' . esc_attr( $t_details ) . '"'
+						. ' data-edit-url="' . esc_attr( $edit_url ) . '"'
+						. selected( $matched_id, (int) $t->term_id, false ) . '>'
+						. esc_html( $t->name ) . '</option>';
 				}
 				echo '</select> ';
-				echo '<button type="button" class="button" data-nld-add-venue>Add new venue</button>';
+				echo '<button type="button" class="button" data-nld-add-venue>Add new location</button>';
+				echo '<div class="nld-venue-preview" data-nld-venue-preview style="margin-top:8px;padding:10px 12px;background:#f6f7f7;border-left:3px solid #2271b1;display:none;"></div>';
 				echo '</div>';
 
 				echo '<div class="nld-venue-custom-wrap"' . ( $is_new_mode ? '' : ' hidden' ) . '>';
-				echo '<input type="text" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $v ) . '" placeholder="Venue name" /> ';
-				echo '<button type="button" class="button-link" data-nld-pick-existing>Choose saved venue</button>';
+				echo '<input type="text" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $v ) . '" placeholder="New venue name" /> ';
+				echo '<button type="button" class="button-link" data-nld-pick-existing>Choose saved location</button>';
 				echo '</div>';
 				echo '</div>';
 				break;
