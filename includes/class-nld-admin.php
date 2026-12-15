@@ -135,7 +135,8 @@ final class NLD_Admin {
 		if ( get_option( 'nld_types_seeded' ) ) {
 			return;
 		}
-		foreach ( (array) apply_filters( 'nld_default_event_types', array( 'Race', 'Camp', 'Clinic', 'Group Ride', 'Coach Training', 'Team Event', 'Volunteer Day', 'Meeting', 'Other' ) ) as $name ) {
+		$defaults = array( 'Adventure', 'GRiT', 'Racing', 'Retreats', 'TTC', 'Coach Training' );
+		foreach ( (array) apply_filters( 'nld_default_event_types', $defaults ) as $name ) {
 			if ( ! term_exists( $name, 'nld_event_type' ) ) {
 				wp_insert_term( $name, 'nld_event_type' );
 			}
