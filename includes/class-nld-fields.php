@@ -75,9 +75,6 @@ final class NLD_Fields {
 					self::f( 'photos', 'Photo links', 'links', array( 'help' => 'One row per album. A short label like "Saturday" helps when there is more than one.' ) ),
 				),
 			),
-			self::f( 'custom_buttons', 'Custom buttons', 'links', array(
-				'help' => 'Optional extra buttons on the event page/card. Add a label and URL (or paste the URL to your [event-results] page).',
-			) ),
 		);
 		$schema = apply_filters( 'nld_schema', $schema );
 		return is_array( $schema ) ? $schema : array();

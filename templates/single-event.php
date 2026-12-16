@@ -35,11 +35,9 @@ while ( have_posts() ) :
 				<?php if ( '' !== $dates ) : ?>
 					<div class="nld-hero__meta"><?php echo NLD_Pages::icon( 'calendar' ); // phpcs:ignore WordPress.Security.EscapeOutput ?> <span><?php echo esc_html( $dates ); ?></span></div>
 				<?php endif; ?>
-				<?php if ( '' !== $where ) : ?>
-					<div class="nld-hero__meta"><?php echo NLD_Pages::icon( 'pin' ); // phpcs:ignore WordPress.Security.EscapeOutput ?> <span><?php echo esc_html( '' !== $loc['venue'] ? $loc['venue'] : $loc['address'] ); ?></span></div>
-					<?php if ( '' !== $loc['venue'] && '' !== $loc['address'] ) : ?>
-						<div class="nld-hero__address"><?php echo esc_html( $loc['address'] ); ?></div>
-					<?php endif; ?>
+				<div class="nld-hero__meta"><?php echo NLD_Pages::icon( 'pin' ); // phpcs:ignore WordPress.Security.EscapeOutput ?> <span><?php echo esc_html( '' !== $where ? ( '' !== $loc['venue'] ? $loc['venue'] : $loc['address'] ) : 'Location TBD' ); ?></span></div>
+				<?php if ( '' !== $where && '' !== $loc['venue'] && '' !== $loc['address'] ) : ?>
+					<div class="nld-hero__address"><?php echo esc_html( $loc['address'] ); ?></div>
 				<?php endif; ?>
 			</div>
 		</header>
@@ -69,10 +67,10 @@ while ( have_posts() ) :
 								<div class="nld-fact__value"><?php echo esc_html( $dates ); ?></div>
 							</div>
 						<?php endif; ?>
-						<?php if ( '' !== $where ) : ?>
-							<div class="nld-fact">
-								<div class="nld-fact__label"><?php echo NLD_Pages::icon( 'pin' ); // phpcs:ignore WordPress.Security.EscapeOutput ?> Location</div>
-								<div class="nld-fact__value">
+						<div class="nld-fact">
+							<div class="nld-fact__label"><?php echo NLD_Pages::icon( 'pin' ); // phpcs:ignore WordPress.Security.EscapeOutput ?> Location</div>
+							<div class="nld-fact__value">
+								<?php if ( '' !== $where ) : ?>
 									<?php if ( '' !== $loc['venue'] ) : ?>
 										<strong><?php echo esc_html( $loc['venue'] ); ?></strong><br />
 									<?php endif; ?>
@@ -80,9 +78,11 @@ while ( have_posts() ) :
 									<?php if ( '' !== $maps_link ) : ?>
 										<br /><a href="<?php echo esc_url( $maps_link ); ?>" target="_blank" rel="noopener noreferrer">Get directions</a>
 									<?php endif; ?>
-								</div>
+								<?php else : ?>
+									<span class="nld-tbd">Location TBD</span>
+								<?php endif; ?>
 							</div>
-						<?php endif; ?>
+						</div>
 					</div>
 
 					<?php if ( '' !== $maps_embed ) : ?>

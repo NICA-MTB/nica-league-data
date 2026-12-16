@@ -21,6 +21,7 @@ final class NLD_Pages {
 		add_filter( 'wp_sitemaps_posts_query_args', array( __CLASS__, 'sitemap_args' ), 10, 2 );
 		add_filter( 'post_row_actions', array( __CLASS__, 'row_actions' ), 10, 2 );
 		add_filter( 'body_class', array( __CLASS__, 'body_class' ) );
+		add_filter( 'the_content', array( __CLASS__, 'group_button_shortcodes' ), 7 );
 	}
 
 	public static function has_page( $post_id ) {
@@ -125,6 +126,60 @@ final class NLD_Pages {
 		return $data;
 	}
 
+	public static function group_button_shortcodes( $content ) {
+		if ( false === strpos( $content, '[button' ) ) {
+			return $content;
+		}
+
+		$token_pattern = '/\[button\b[^\]]*\]/i';
+		$sep_pattern   = '/^(?:\s|&nbsp;|<br\s*\/?>|<\/p>\s*<p[^>]*>)*$/i';
+
+		preg_match_all( $token_pattern, $content, $matches, PREG_OFFSET_CAPTURE );
+		if ( empty( $matches[0] ) || count( $matches[0] ) < 2 ) {
+			return $content;
+		}
+
+		$tokens = $matches[0];
+		$result = '';
+		$cursor = 0;
+		$i      = 0;
+		$total  = count( $tokens );
+
+		while ( $i < $total ) {
+			$start_idx = $i;
+			$end_idx   = $i;
+
+			while ( $end_idx + 1 < $total ) {
+				$between_start = $tokens[ $end_idx ][1] + strlen( $tokens[ $end_idx ][0] );
+				$between_len   = $tokens[ $end_idx + 1 ][1] - $between_start;
+				$between_str   = substr( $content, $between_start, $between_len );
+
+				if ( preg_match( $sep_pattern, $between_str ) ) {
+					$end_idx++;
+				} else {
+					break;
+				}
+			}
+
+			if ( $end_idx > $start_idx ) {
+				$group_start = $tokens[ $start_idx ][1];
+				$group_end   = $tokens[ $end_idx ][1] + strlen( $tokens[ $end_idx ][0] );
+				$group_raw   = substr( $content, $group_start, $group_end - $group_start );
+				$clean_inner = preg_replace( '/(?:<br\s*\/?>|<\/?p[^>]*>)/i', ' ', $group_raw );
+
+				$result .= substr( $content, $cursor, $group_start - $cursor );
+				$result .= '<div class="nld-shortcode-group">' . trim( $clean_inner ) . '</div>';
+				$cursor  = $group_end;
+				$i       = $end_idx + 1;
+			} else {
+				$i++;
+			}
+		}
+
+		$result .= substr( $content, $cursor );
+		return $result;
+	}
+
 	public static function is_past( array $e ) {
 		$last = '' !== $e['end_date'] ? $e['end_date'] : $e['start_date'];
 		return '' !== $last && $last < wp_date( 'Y-m-d' );
@@ -168,7 +223,7 @@ final class NLD_Pages {
 		return '<p class="nld-location-details" style="color:#6c757d;font-size:0.875rem;font-style:italic;margin-top:0.5rem;">Location details: ' . esc_html( $loc['details'] ) . '</p>';
 	}
 
-	/** Buttons for one event: Register (until it is over), Results, Photos, and any custom buttons. Each is [label, url, type]. */
+	/** Buttons for one event: Register (until it is over), custom buttons (including label-only disabled buttons), Results, and Photos. Each is [label, url, type]. */
 	public static function buttons( array $e ) {
 		$b = array();
 
@@ -181,9 +236,17 @@ final class NLD_Pages {
 			foreach ( $e['custom_buttons'] as $idx => $row ) {
 				$label = isset( $row['label'] ) ? trim( (string) $row['label'] ) : '';
 				$url   = isset( $row['url'] ) ? trim( (string) $row['url'] ) : '';
-				if ( '' === $url ) {
+
+				if ( '' === $label && '' === $url ) {
 					continue;
 				}
+
+				// Label with no URL -> gray, unclickable button.
+				if ( '' === $url ) {
+					$b[] = array( $label, '', 'disabled' );
+					continue;
+				}
+
 				$display_label = '' !== $label ? $label : 'More info';
 				$is_primary    = ( 0 === strcasecmp( $display_label, 'Register' ) || ( 0 === $idx && empty( $b ) ) );
 				$b[]           = array( $display_label, $url, $is_primary ? 'register' : 'custom' );
@@ -201,12 +264,32 @@ final class NLD_Pages {
 			$b[] = array( 'Results & Photos', $results_page, 'results-page' );
 		}
 
+		// Append " 1", " 2", etc. if two or more buttons have the exact same label.
+		$counts = array();
+		foreach ( $b as $item ) {
+			$key            = strtolower( (string) $item[0] );
+			$counts[ $key ] = isset( $counts[ $key ] ) ? $counts[ $key ] + 1 : 1;
+		}
+		$seen = array();
+		foreach ( $b as &$item ) {
+			$key = strtolower( (string) $item[0] );
+			if ( $counts[ $key ] > 1 ) {
+				$seen[ $key ] = isset( $seen[ $key ] ) ? $seen[ $key ] + 1 : 1;
+				$item[0]     .= ' ' . $seen[ $key ];
+			}
+		}
+		unset( $item );
+
 		return $b;
 	}
 
 	public static function buttons_html( array $e ) {
 		$html = '';
 		foreach ( self::buttons( $e ) as $b ) {
+			if ( 'disabled' === $b[2] || '' === $b[1] ) {
+				$html .= '<span class="nld-btn nld-btn--disabled leaguePrimaryBtn" aria-disabled="true">' . esc_html( $b[0] ) . '</span>';
+				continue;
+			}
 			$class = 'register' === $b[2] ? 'leaguePrimaryBtn nld-btn' : 'nld-btn nld-btn--outline';
 			$html .= '<a class="' . esc_attr( $class ) . '" href="' . esc_url( $b[1] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $b[0] ) . '</a>';
 		}

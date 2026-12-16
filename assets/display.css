@@ -893,9 +893,9 @@ button.nld-crew__open:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding: 10px 18px;
-  border-radius: 6px;
+  /* max-height: 35px !important; */
+  padding: 10px 18px !important;
+  border-radius: 0.25em !important;
   text-decoration: none !important;
   font-weight: 800;
   white-space: normal;
@@ -909,9 +909,9 @@ button.nld-crew__open:focus-visible {
 }
 .nld-btn--outline {
   min-height: 38px;
-  padding: 6px 16px;
-  border: 2px solid var(--nld-accent);
-  border-radius: 999px;
+  padding: 6px 16px !important;
+  border: 2px solid var(--nld-accent) !important;
+  border-radius: 0.25em !important;
   background: transparent;
   color: var(--nld-accent-ink) !important;
   font-size: 0.82em;
@@ -1303,6 +1303,30 @@ a.nld-btn--outline:not([target])::after {
 .nld-result .nld-result__title a:hover {
   text-decoration: underline !important;
   text-underline-offset: 4px;
+}
+
+.nld-btn--disabled,
+.nld-btn[aria-disabled="true"] {
+  background: #bbb !important;
+  cursor: not-allowed;
+  pointer-events: none;
+  box-shadow: none !important;
+  transform: none !important;
+  opacity: 0.9;
+}
+
+.nld-shortcode-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+  vertical-align: middle;
+}
+
+.nld-shortcode-group .nld-btn,
+.nld-shortcode-group .leaguePrimaryBtn {
+  margin: 0;
 }
 
 /* ---------- Footer / Profile Social Icons ([league_social_icons]) ---------- */

@@ -20,8 +20,56 @@ final class NLD_Display {
 		add_shortcode( 'league-sponsors', array( __CLASS__, 'sponsors' ) );
 		add_shortcode( 'league-contact-form', array( __CLASS__, 'render_contact_form' ) );
 		add_shortcode( 'season_timeline', array( __CLASS__, 'render_season_timeline' ) );
+		add_shortcode( 'button', function ( $atts ) {
+			$atts = shortcode_atts(
+				array(
+					'label' => 'Learn more',
+					'link'  => '',
+					'style' => 'primary', // 'primary' or 'outline'
+				),
+				$atts,
+				'button'
+			);
+
+			$label = trim( sanitize_text_field( (string) $atts['label'] ) );
+			$url   = NLD_Util::clean_url( (string) $atts['link'] );
+
+			if ( '' === $label && '' === $url ) {
+				return '';
+			}
+
+			// Supports label-only disabled button if link is left empty.
+			if ( '' === $url ) {
+				return '<span class="nld-btn nld-btn--disabled" aria-disabled="true">' . esc_html( $label ) . '</span>';
+			}
+
+			$class = ( 'outline' === strtolower( (string) $atts['style'] ) )
+				? 'nld-btn nld-btn--outline'
+				: 'leaguePrimaryBtn nld-btn';
+
+			return '<a class="' . esc_attr( $class ) . '" href="' . esc_url( $url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $label ) . '</a>';
+		} );
 		add_action( 'template_redirect', array( __CLASS__, 'handle_contact_form' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'maybe_enqueue' ) );
+		add_action( 'admin_head', function () {
+			$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+			if ( ! $screen || 'nld_event' !== $screen->post_type ) {
+				return;
+			}
+			if ( 'true' !== get_user_option( 'rich_editing' ) ) {
+				return;
+			}
+
+			add_filter( 'mce_external_plugins', function ( $plugins ) {
+				$plugins['nld_button_inserter'] = NLD_URL . 'assets/admin-editor-button.js';
+				return $plugins;
+			} );
+
+			add_filter( 'mce_buttons', function ( $buttons ) {
+				$buttons[] = 'nld_insert_button';
+				return $buttons;
+			} );
+		} );
 	}
 
 	public static function maybe_enqueue() {
@@ -352,10 +400,10 @@ final class NLD_Display {
 				. '<div class="nld-rrow__actions">';
 
 			foreach ( $buttons as $b ) {
-				$clean_label = preg_replace( '/\s*\(link\)\s*$/i', '', (string) $b[0] );
-				$is_results  = false !== stripos( $clean_label, 'result' );
-				$btn_class   = $is_results ? 'nld-btn nld-btn--solid' : 'nld-btn nld-btn--outline';
-				$out        .= '<a class="' . esc_attr( $btn_class ) . '" href="' . esc_url( $b[1] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $clean_label ) . '</a>';
+				$btn_label  = (string) $b[0];
+				$btn_type   = isset( $b[2] ) ? $b[2] : ( false !== stripos( $btn_label, 'result' ) ? 'results' : 'photos' );
+				$btn_class  = ( 'results' === $btn_type ) ? 'nld-btn nld-btn--solid' : 'nld-btn nld-btn--outline';
+				$out       .= '<a class="' . esc_attr( $btn_class ) . '" href="' . esc_url( $b[1] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $btn_label ) . '</a>';
 			}
 
 			$out .= '</div></article>';
@@ -625,7 +673,7 @@ private static function hubdb_sponsors() {
 /**
  * Format event date(s) in ALL CAPS without year unless year clarifies timing.
  */
-function nld_format_event_date_smart( string $start_date, string $end_date = '' ): string {
+/*function nld_format_event_date_smart( string $start_date, string $end_date = '' ): string {
 	$tz  = wp_timezone();
 	$now = new DateTimeImmutable( 'now', $tz );
 	$s   = date_create_immutable( $start_date, $tz );
@@ -649,12 +697,12 @@ function nld_format_event_date_smart( string $start_date, string $end_date = '' 
 	}
 
 	return strtoupper( $s->format( 'F j' ) . $year_suffix );
-}
+}*/
 
 /**
  * Relative distance badge (days < 30, months 30-365 days, years > 365 days).
  */
-function nld_event_distance_label( string $start_date ): string {
+/*function nld_event_distance_label( string $start_date ): string {
 	$tz  = wp_timezone();
 	$now = new DateTimeImmutable( 'today', $tz );
 	$s   = date_create_immutable( $start_date, $tz );
@@ -676,7 +724,7 @@ function nld_event_distance_label( string $start_date ): string {
 
 	$years = max( 1, (int) round( $diff_days / 365 ) );
 	return $years . ( 1 === $years ? ' year' : ' years' );
-}
+}*/
 
 	/**
 	 * Process [league-contact-form] submissions before headers are sent (Post/Redirect/Get).

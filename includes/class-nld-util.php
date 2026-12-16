@@ -50,21 +50,25 @@ final class NLD_Util {
 	}
 
 	/** Form rows [ ['label'=>..,'url'=>..], ... ] to a cleaned list; rows with no valid link are dropped. */
-	public static function clean_links( $rows ) {
-		$out = array();
-		if ( ! is_array( $rows ) ) {
-			return $out;
+	public static function clean_links( $raw ) {
+		if ( ! is_array( $raw ) ) {
+			return array();
 		}
-		foreach ( $rows as $r ) {
-			if ( ! is_array( $r ) ) {
+		$out = array();
+		foreach ( $raw as $row ) {
+			if ( ! is_array( $row ) ) {
 				continue;
 			}
-			$url = self::clean_url( isset( $r['url'] ) ? $r['url'] : '' );
-			if ( '' === $url ) {
+			$label = isset( $row['label'] ) ? sanitize_text_field( (string) $row['label'] ) : '';
+			$label = trim( $label );
+			$url   = isset( $row['url'] ) ? self::clean_url( $row['url'] ) : '';
+			if ( '' === $label && '' === $url ) {
 				continue;
 			}
-			$label = trim( (string) preg_replace( '/\s+/', ' ', strip_tags( isset( $r['label'] ) ? (string) $r['label'] : '' ) ) );
-			$out[] = array( 'label' => function_exists( 'mb_substr' ) ? mb_substr( $label, 0, 60 ) : substr( $label, 0, 60 ), 'url' => $url );
+			$out[] = array(
+				'label' => $label,
+				'url'   => $url,
+			);
 		}
 		return $out;
 	}
@@ -81,22 +85,85 @@ final class NLD_Util {
 		return implode( "\n", $lines );
 	}
 
-	/** Buttons for an event's results and photo links: [ [label, url, kind], ... ] */
-	public static function link_buttons( $results, $photos ) {
-		$out = array();
-		foreach ( array( 'Results' => $results, 'Photos' => $photos ) as $word => $links ) {
-			$links = array_values( (array) $links );
-			$n     = count( $links );
-			foreach ( $links as $i => $l ) {
-				$label = $word;
-				if ( isset( $l['label'] ) && '' !== $l['label'] ) {
-					// A label that already says "Results" or "Photos" stands on its own ("Results (link)" is not "Results – Results (link)").
-					$label = false !== stripos( $l['label'], $word ) ? $l['label'] : $label . ' – ' . $l['label'];
-				} elseif ( $n > 1 ) {
-					$label .= ' – ' . ( $i + 1 );
-				}
-				$out[] = array( $label, $l['url'], strtolower( $word ) );
+	/**
+	 * Normalize a list of [ 'label' => ..., 'url' => ... ] items:
+	 * - Keeps items with a label even if URL is empty (disabled button).
+	 * - Falls back to $default_label if label is empty when a URL is present.
+	 * - Appends " 1", " 2", etc. when multiple buttons share the exact same label.
+	 */
+	public static function normalize_buttons( array $raw_items, $default_label = '' ) {
+		$items = array();
+		foreach ( $raw_items as $item ) {
+			$label = isset( $item['label'] ) ? trim( sanitize_text_field( (string) $item['label'] ) ) : '';
+			$url   = isset( $item['url'] ) ? trim( esc_url_raw( (string) $item['url'] ) ) : '';
+
+			if ( '' === $label && '' === $url ) {
+				continue;
 			}
+			if ( '' === $label ) {
+				$label = $default_label;
+			}
+			$items[] = array(
+				'label' => $label,
+				'url'   => $url,
+			);
+		}
+
+		// Count case-insensitive label occurrences.
+		$counts = array();
+		foreach ( $items as $it ) {
+			$key            = strtolower( $it['label'] );
+			$counts[ $key ] = isset( $counts[ $key ] ) ? $counts[ $key ] + 1 : 1;
+		}
+
+		// Append 1, 2, ... when a label appears more than once.
+		$seen = array();
+		foreach ( $items as &$it ) {
+			$key = strtolower( $it['label'] );
+			if ( $counts[ $key ] > 1 ) {
+				$seen[ $key ] = isset( $seen[ $key ] ) ? $seen[ $key ] + 1 : 1;
+				$it['label'] .= ' ' . $seen[ $key ];
+			}
+		}
+		unset( $it );
+
+		return $items;
+	}
+
+	/** Build normalized [ label, url, type ] tuples for Results & Photos links. */
+	public static function link_buttons( $results, $photos ) {
+		$combined = array();
+
+		foreach ( (array) $results as $r ) {
+			$url = isset( $r['url'] ) ? trim( (string) $r['url'] ) : '';
+			if ( '' === $url ) {
+				continue;
+			}
+			$label      = isset( $r['label'] ) && '' !== trim( (string) $r['label'] ) ? trim( (string) $r['label'] ) : 'Results';
+			$combined[] = array(
+				'label' => $label,
+				'url'   => $url,
+				'type'  => 'results',
+			);
+		}
+
+		foreach ( (array) $photos as $p ) {
+			$url = isset( $p['url'] ) ? trim( (string) $p['url'] ) : '';
+			if ( '' === $url ) {
+				continue;
+			}
+			$label      = isset( $p['label'] ) && '' !== trim( (string) $p['label'] ) ? trim( (string) $p['label'] ) : 'Photos';
+			$combined[] = array(
+				'label' => $label,
+				'url'   => $url,
+				'type'  => 'photos',
+			);
+		}
+
+		$normalized = self::normalize_buttons( $combined );
+		$out        = array();
+		foreach ( $normalized as $i => $it ) {
+			$out[] = array( $it['label'], $it['url'], $combined[ $i ]['type'] );
 		}
 		return $out;
 	}
