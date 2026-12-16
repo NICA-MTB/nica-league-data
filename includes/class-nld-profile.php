@@ -197,6 +197,31 @@ final class NLD_Profile {
 		return $atts;
 	}
 
+	private static function resolve_color_token( string $val ): string {
+		$val = trim( $val );
+		if ( '' === $val ) {
+			return '';
+		}
+		$tokens = array(
+			'primary'   => 'var(--leaguePrimaryColor, #426da9)',
+			'secondary' => 'var(--leagueSecondaryColor, #395382)',
+			'tertiary'  => 'var(--leagueTertiaryColor, #ed9b33)',
+		);
+		if ( isset( $tokens[ $val ] ) ) {
+			return $tokens[ $val ];
+		}
+		if ( class_exists( 'NLD_Profile' ) ) {
+			$pal = NLD_Profile::palette();
+			if ( isset( $pal[ $val ] ) ) {
+				return $pal[ $val ][1];
+			}
+		}
+		if ( '#' !== $val[0] && preg_match( '/^[0-9a-fA-F]{3,8}$/', $val ) ) {
+			$val = '#' . $val;
+		}
+		return preg_match( '/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/', $val ) ? $val : '';
+	}
+
 	/* ------------------------------------------------------------ values */
 
 	public static function all() {

@@ -910,10 +910,10 @@ button.nld-crew__open:focus-visible {
 .nld-btn--outline {
   min-height: 38px;
   padding: 6px 16px !important;
-  border: 2px solid var(--nld-accent) !important;
+  border: 2px solid var(--nld-event-btn-outline);
+  color: var(--nld-event-btn-outline);
   border-radius: 0.25em !important;
   background: transparent;
-  color: var(--nld-accent-ink) !important;
   font-size: 0.82em;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -930,7 +930,7 @@ button.nld-crew__open:focus-visible {
 }
 .nld-card .nld-btn--outline {
   border-color: rgba(255, 255, 255, 0.85);
-  color: #fff !important;
+  color: #fff;
 }
 .nld-card .nld-btn--outline:hover {
   background: rgba(255, 255, 255, 0.16);
@@ -939,7 +939,7 @@ a.nld-btn--outline:not([target])::after {
   content: "\2192";
 } /* same-site link: arrow right; new-tab link: arrow up-right */
 
-/* ---------- Event cards ([league-events]) ---------- */
+/* ---------- Event cards ([league-events]) & Event page ---------- */
 .nld-events-wrap,
 .nld-single,
 .nld-card {
@@ -948,6 +948,20 @@ a.nld-btn--outline:not([target])::after {
   --nld-line: #e3e6eb;
   --nld-soft: #f4f6f9;
   --nld-radius: 12px;
+
+  /* Configurable Event Settings (defaults) */
+  --nld-event-title-color: #14181f;
+  --nld-event-location-color: #14181f;
+  --nld-event-date-color: #14181f;
+  --nld-event-card-bg: #ffffff;
+  --nld-event-card-border: #e3e6eb;
+  --nld-event-badge-bg: var(--leaguePrimaryColor, #426da9);
+  --nld-event-badge-text: #ffffff;
+  --nld-event-btn-bg: var(--leaguePrimaryColor, #426da9);
+  --nld-event-btn-text: #ffffff;
+  --nld-event-btn-outline: var(--leaguePrimaryColor, #426da9);
+  --nld-event-hero-bg: var(--leaguePrimaryColor, #426da9);
+  --nld-event-hero-text: #ffffff;
 }
 .nld-filters {
   display: flex;
@@ -1024,9 +1038,9 @@ a.nld-btn--outline:not([target])::after {
   margin: 0 !important;
   padding: 40px !important;
   border-radius: 16px;
-  background: #fff;
+  background: var(--nld-event-card-bg);
   color: var(--nld-ink);
-  border: 1px solid var(--nld-line);
+  border: 1px solid var(--nld-event-card-border);
 }
 .nld-card--past {
   filter: saturate(0.8);
@@ -1039,12 +1053,16 @@ a.nld-btn--outline:not([target])::after {
   gap: 8px 12px;
   min-height: 36px;
 }
-.nld-events .nld-card .nld-card__date,
-.nld-events .nld-card .nld-card__where,
-.nld-events .nld-card .nld-card__where a,
+.nld-events .nld-card .nld-card__date {
+  color: var(--nld-event-date-color);
+}
 .nld-events .nld-card .nld-card__title,
 .nld-events .nld-card .nld-card__title a {
-  color: var(--nld-ink) !important;
+  color: var(--nld-event-title-color) !important;
+}
+.nld-events .nld-card .nld-card__where,
+.nld-events .nld-card .nld-card__where a {
+  color: var(--nld-event-location-color) !important;
 }
 .nld-card__date {
   font-size: 1.05em;
@@ -1055,7 +1073,6 @@ a.nld-btn--outline:not([target])::after {
 .nld-card__badges {
   display: flex;
   gap: 5px;
-  /*margin-top: 15px;*/
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
@@ -1073,10 +1090,15 @@ a.nld-btn--outline:not([target])::after {
   }
 }
 .nld-card__badges .nld-badge {
-  font-size: .6em !important;
-  background: var(--leaguePrimaryColor) !important;
+  font-size: 0.6em !important;
+  background: var(--nld-event-badge-bg);
   padding: 5px 10px;
-  color: #fff !important;
+  color: var(--nld-event-badge-text);
+  display: inline-block;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-radius: 999px;
 }
 .nld-card__title {
   margin-top: 5px !important;
@@ -1118,13 +1140,14 @@ a.nld-btn--outline:not([target])::after {
 .nld-card__buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 10px;
   margin-top: 18px;
 }
 .nld-card a.leaguePrimaryBtn.nld-btn {
   font-size: 0.8em !important;
 }
-.nld-badge {
+.nld-badge--hero {
+  margin-bottom: 14px;
   display: inline-block;
   background: #fff;
   color: var(--nld-dark) !important;
@@ -1134,9 +1157,6 @@ a.nld-btn--outline:not([target])::after {
   text-transform: uppercase;
   padding: 6px 12px;
   border-radius: 999px;
-}
-.nld-badge--hero {
-  margin-bottom: 14px;
 }
 .nld-btn--ghost {
   background: transparent !important;
@@ -1161,6 +1181,24 @@ a.nld-btn--outline:not([target])::after {
   justify-content: center;
   margin-top: 24px;
 }
+.nld-events .nld-card a.leaguePrimaryBtn.nld-btn,
+.nld-single a.leaguePrimaryBtn.nld-btn,
+.nld-shortcode-group a.leaguePrimaryBtn.nld-btn {
+  background: var(--nld-event-btn-bg);
+  border-color: var(--nld-event-btn-bg);
+  color: var(--nld-event-btn-text) !important;
+}
+.nld-events .nld-card .nld-btn--outline,
+.nld-single .nld-btn--outline,
+.nld-shortcode-group .nld-btn--outline {
+  border-color: var(--nld-event-btn-outline);
+  color: var(--nld-event-btn-outline);
+}
+.nld-events .nld-card .nld-btn--outline:hover,
+.nld-single .nld-btn--outline:hover,
+.nld-shortcode-group .nld-btn--outline:hover {
+  background: color-mix(in srgb, var(--nld-event-btn-outline) 14%, transparent);
+}
 
 /* ---------- Event page ---------- */
 .nld-single {
@@ -1168,9 +1206,10 @@ a.nld-btn--outline:not([target])::after {
   color: var(--nld-ink);
 }
 .nld-hero {
-  background: var(--nld-dark);
-  color: #fff;
+  background: var(--nld-event-hero-bg);
+  color: var(--nld-event-hero-text);
   position: relative;
+  --nld-header-offset: 190px;
 }
 .nld-hero--image {
   background-size: cover;
@@ -1186,10 +1225,6 @@ a.nld-btn--outline:not([target])::after {
     rgba(10, 12, 16, 0.82)
   );
 }
-/* The theme header sits on top of the hero, so the hero text is pushed down by the header's height. Change --nld-header-offset to fit. */
-.nld-hero {
-  --nld-header-offset: 190px;
-}
 @media (max-width: 767px) {
   .nld-hero {
     --nld-header-offset: 110px;
@@ -1202,7 +1237,6 @@ a.nld-btn--outline:not([target])::after {
   padding: calc(var(--nld-header-offset) + 24px) 20px clamp(48px, 8vw, 90px);
 }
 .nld-hero__title {
-  color: #fff !important;
   margin: 0 0 14px;
   font-size: clamp(2rem, 5vw, 3.2rem);
   line-height: 1.1;
@@ -1213,11 +1247,14 @@ a.nld-btn--outline:not([target])::after {
   gap: 8px;
   margin: 4px 0;
   font-size: 1.1em;
-  color: #fff;
+}
+.nld-hero__title,
+.nld-hero__meta {
+  color: var(--nld-event-hero-text) !important;
 }
 .nld-hero__address {
   margin: 0 0 0 26px;
-  color: rgba(255, 255, 255, 0.8);
+  color: color-mix(in srgb, var(--nld-event-hero-text) 82%, transparent);
 }
 .nld-single__wrap {
   max-width: 1100px;

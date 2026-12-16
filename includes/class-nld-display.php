@@ -78,9 +78,74 @@ final class NLD_Display {
 		}
 	}
 
+	public static function event_theme_css(): string {
+		$opts = get_option( 'nld_event_styling', array() );
+		if ( ! is_array( $opts ) ) {
+			return '';
+		}
+
+		$map = array(
+			'--nld-event-title-color'    => $opts['title_color'] ?? '',
+			'--nld-event-location-color' => $opts['location_color'] ?? '',
+			'--nld-event-date-color'     => $opts['date_color'] ?? '',
+			'--nld-event-card-bg'        => $opts['card_bg'] ?? '',
+			'--nld-event-card-border'    => $opts['card_border'] ?? '',
+			'--nld-event-badge-bg'       => $opts['badge_bg'] ?? '',
+			'--nld-event-badge-text'     => $opts['badge_text'] ?? '',
+			'--nld-event-btn-bg'         => $opts['btn_bg'] ?? '',
+			'--nld-event-btn-text'       => $opts['btn_text'] ?? '',
+			'--nld-event-btn-outline'    => $opts['btn_outline'] ?? '',
+			'--nld-event-hero-bg'        => $opts['hero_bg'] ?? '',
+			'--nld-event-hero-text'      => $opts['hero_text'] ?? '',
+		);
+
+		$rules = array();
+		foreach ( $map as $var => $val ) {
+			$resolved = self::resolve_color_token( (string) $val );
+			if ( '' !== $resolved ) {
+				$rules[] = $var . ':' . $resolved . ';';
+			}
+		}
+
+		if ( empty( $rules ) ) {
+			return '';
+		}
+
+		return '.nld-events-wrap,.nld-single,.nld-card{' . implode( '', $rules ) . '}';
+	}
+
+	public static function resolve_color_token( string $val ): string {
+		$val = trim( $val );
+		if ( '' === $val ) {
+			return '';
+		}
+		$tokens = array(
+			'primary'   => 'var(--leaguePrimaryColor, #426da9)',
+			'secondary' => 'var(--leagueSecondaryColor, #395382)',
+			'tertiary'  => 'var(--leagueTertiaryColor, #ed9b33)',
+		);
+		if ( isset( $tokens[ $val ] ) ) {
+			return $tokens[ $val ];
+		}
+		if ( class_exists( 'NLD_Profile' ) ) {
+			$pal = NLD_Profile::palette();
+			if ( isset( $pal[ $val ] ) ) {
+				return $pal[ $val ][1];
+			}
+		}
+		if ( '#' !== $val[0] && preg_match( '/^[0-9a-fA-F]{3,8}$/', $val ) ) {
+			$val = '#' . $val;
+		}
+		return preg_match( '/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/', $val ) ? $val : '';
+	}
+
 	private static function enqueue() {
 		wp_enqueue_style( 'nld-display', NLD_URL . 'assets/display.css', array(), NLD_VERSION );
 		wp_enqueue_script( 'nld-display', NLD_URL . 'assets/display.js', array(), NLD_VERSION, true );
+		$custom_css = self::event_theme_css();
+		if ( '' !== $custom_css ) {
+			wp_add_inline_style( 'nld-display', $custom_css );
+		}
 	}
 
 	/** Published records of one type, ordered by the display-order field, then name. */
