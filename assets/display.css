@@ -56,14 +56,14 @@
   overflow: hidden;
 }
 .nld-spons__track {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
   align-items: center !important;
+  gap: 12px;
 }
 .nld-spons.is-ready .nld-spons__track {
   flex-wrap: nowrap;
-  justify-content: flex-start;
   transition: transform 0.6s ease;
 }
 .nld-spon {
@@ -438,6 +438,7 @@ a.nld-spon:hover .nld-spon__logo {
 /* ---------- Teams: map with pop-ups + condensed list ---------- */
 .nld-teams {
   margin: 2em 0;
+  container-type: inline-size;
 }
 .nld-teams__layout {
   display: grid;
@@ -489,9 +490,9 @@ a.nld-spon:hover .nld-spon__logo {
   padding: 0;
 }
 .nld-tlist__li {
-  margin: 0;
-  padding: 0;
-  border-bottom: 1px solid var(--nld-dir-line);
+  margin: 0 !important;
+  padding: 3px 0 !important;
+  border-bottom: 1px solid var(--nld-dir-line) !important;
 }
 .nld-tlist__li::marker {
   content: none;
@@ -587,6 +588,7 @@ a.nld-spon:hover .nld-spon__logo {
     height: 520px;
     max-height: 520px;
     overflow-y: auto;
+    margin-left: 0 !important;
   }
   .nld-tlist-wrap {
     border-right: 1px solid var(--nld-dir-line);
@@ -1078,13 +1080,49 @@ a.nld-btn--outline:not([target])::after {
 .nld-card--past {
   filter: saturate(0.8);
 }
+.nld-card__body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-direction: column;
+}
+.nld-card__main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.nld-card__sticker {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.nld-card__sticker img {
+  display: block;
+  max-width: 150px;
+	max-height: 90px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
 .nld-card__top {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
-  min-height: 36px;
+  /* min-height: 36px; */
+  width: 100%;
+}
+.nld-card__row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 18px;
+}
+.nld-card__meta {
+	flex: 1 1 auto;
+	min-width: 0;
 }
 .nld-events .nld-card .nld-card__date {
   color: var(--nld-event-date-color);
@@ -1110,17 +1148,6 @@ a.nld-btn--outline:not([target])::after {
   align-items: center;
   justify-content: flex-end;
   margin-left: auto;
-}
-@media (max-width: 768px) {
-  .nld-card__badges {
-    justify-content: flex-start;
-    margin-left: 0;
-    flex-basis: 100%;
-    margin-top: 8px;
-  }
-  .nld-card .nld-card__title {
-    margin-top: 12px !important;
-  }
 }
 .nld-card__badges .nld-badge {
   font-size: 0.6em !important;
@@ -1178,6 +1205,32 @@ a.nld-btn--outline:not([target])::after {
 }
 .nld-card a.leaguePrimaryBtn.nld-btn {
   font-size: 0.8em !important;
+}
+@media (max-width: 768px) {
+  .nld-card__badges {
+    justify-content: flex-start;
+    margin-left: 0;
+    flex-basis: 100%;
+    margin-top: 8px;
+  }
+  .nld-card .nld-card__title {
+    margin-top: 12px !important;
+  }
+}
+@media (max-width: 600px) {
+  .nld-card__body {
+    flex-direction: column-reverse;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+  }
+  .nld-card__where {
+    justify-content: center;
+  }
+  .nld-card__sticker img {
+    max-width: 130px;
+    max-height: 130px;
+  }
 }
 .nld-badge--hero {
   margin-bottom: 14px;
@@ -1258,16 +1311,65 @@ a.nld-btn--outline:not([target])::after {
     rgba(10, 12, 16, 0.82)
   );
 }
-@media (max-width: 767px) {
-  .nld-hero {
-    --nld-header-offset: 110px;
-  }
-}
 .nld-hero__inner {
   position: relative;
   max-width: 1100px;
   margin: 0 auto;
   padding: calc(var(--nld-header-offset) + 24px) 20px clamp(48px, 8vw, 90px);
+}
+.nld-hero--has-sticker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  max-width: 100%;
+}
+.nld-hero--has-sticker .nld-hero__inner {
+  flex: 1 1 auto;
+  max-width: 760px;
+  margin-left: max(20px, calc((100% - 1100px) / 2 + 20px));
+  margin-right: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+.nld-hero__sticker {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 2;
+  margin-right: max(20px, calc((100% - 1100px) / 2 + 20px));
+}
+.nld-hero__sticker img {
+  max-width: 190px;
+  max-height: 190px;
+  width: auto;
+  height: auto;
+  display: block;
+  object-fit: contain;
+}
+@media (max-width: 767px) {
+  .nld-hero {
+    --nld-header-offset: 110px;
+  }
+  .nld-hero--has-sticker {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    padding-bottom: 36px;
+  }
+  .nld-hero--has-sticker .nld-hero__inner {
+    margin-left: 0;
+    padding-left: 20px;
+    padding-right: 20px;
+    padding-bottom: 12px;
+  }
+  .nld-hero__sticker {
+    margin-left: 20px;
+    margin-right: 20px;
+  }
+  .nld-hero__sticker img {
+    max-width: 130px;
+    max-height: 130px;
+  }
 }
 .nld-hero__title {
   margin: 0 0 14px;
@@ -1289,10 +1391,42 @@ a.nld-btn--outline:not([target])::after {
   margin: 0 0 0 26px;
   color: color-mix(in srgb, var(--nld-event-hero-text) 82%, transparent);
 }
+
+/* ---------- Breadcrumbs Bar ---------- */
+.nld-breadcrumbs-bar {
+  background: var(--nld-soft);
+  border-bottom: 1px solid var(--nld-line);
+}
+.nld-breadcrumbs {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 12px 20px;
+  font-size: 0.9em;
+  line-height: 1.4;
+  color: var(--nld-muted);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.nld-breadcrumbs a {
+  color: var(--nld-ink);
+  text-decoration: none;
+  font-weight: 600;
+}
+.nld-breadcrumbs a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.nld-breadcrumbs span {
+  color: var(--nld-muted);
+}
+
+/* ---------- Single Event Body & Sidebar ---------- */
 .nld-single__wrap {
   max-width: 1100px;
   margin: 0 auto;
-  padding: 56px 20px 56px;
+  padding: 36px 20px 56px;
 }
 .nld-back {
   margin: 0 0 12px;
@@ -1321,7 +1455,8 @@ a.nld-btn--outline:not([target])::after {
 .nld-description p {
   line-height: 1.65;
 }
-.nld-description ul, .nld-description ol {
+.nld-description ul,
+.nld-description ol {
   list-style-type: inherit !important;
   margin-left: 1.5em;
 }
@@ -1351,6 +1486,18 @@ a.nld-btn--outline:not([target])::after {
   margin-top: 6px;
   line-height: 1.45;
 }
+.nld-side-link {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 0.9em;
+  font-weight: 700;
+  color: var(--nld-event-btn-outline);
+  text-decoration: none;
+}
+.nld-side-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .nld-map {
   border-radius: var(--nld-radius);
   overflow: hidden;
@@ -1363,6 +1510,23 @@ a.nld-btn--outline:not([target])::after {
   height: 280px;
   border: 0;
 }
+.nld-map-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 14px 14px;
+  font-size: 0.875em;
+  font-weight: 700;
+  color: var(--nld-event-btn-outline);
+  text-decoration: none;
+}
+.nld-map-btn:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.nld-share-box {
+  margin-top: 16px;
+}
 .nld-share-wide {
   width: 100%;
 }
@@ -1374,7 +1538,6 @@ a.nld-btn--outline:not([target])::after {
   text-decoration: underline !important;
   text-underline-offset: 4px;
 }
-
 .nld-btn--disabled,
 .nld-btn[aria-disabled="true"] {
   background: #bbb !important;
@@ -1384,7 +1547,6 @@ a.nld-btn--outline:not([target])::after {
   transform: none !important;
   opacity: 0.9;
 }
-
 .nld-shortcode-group {
   display: inline-flex;
   flex-wrap: wrap;
@@ -1393,7 +1555,6 @@ a.nld-btn--outline:not([target])::after {
   margin: 12px 0;
   vertical-align: middle;
 }
-
 .nld-shortcode-group .nld-btn,
 .nld-shortcode-group .leaguePrimaryBtn {
   margin: 0;

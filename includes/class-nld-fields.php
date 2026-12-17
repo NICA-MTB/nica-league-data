@@ -69,6 +69,7 @@ final class NLD_Fields {
 					self::f( 'event_type', 'Event type', 'term', array( 'taxonomy' => 'nld_event_type', 'help' => 'Pick from the list. Add or rename types under Events > Event categories.' ) ),
 					self::f( 'has_page', 'Event page', 'checkbox', array( 'check_label' => 'Give this event its own page', 'help' => 'Checked: the event gets a page with the description, map and buttons, and its title links to it. Unchecked: it only appears in lists.' ) ),
 					self::f( 'image', 'Header image', 'image', array( 'help' => 'Optional. Shown behind the title on the event page.' ) ),
+					self::f( 'sticker', 'Event sticker logo', 'image', array( 'help' => 'Optional sticker or badge logo shown on event cards and single event pages.' ) ),
 					self::f( 'venue', 'Location', 'venue', array( 'help' => 'Pick a saved location or add a new one. Manage addresses, coordinates, and details under Events > Event locations.' ) ),
 					self::f( 'custom_buttons', 'Event buttons', 'links', array( 'add_label' => 'Add a button', 'label_placeholder' => 'Button text (e.g. Register)', 'help' => 'Add buttons like Event Flyer, Register, Volunteer, etc.' ) ),
 					self::f( 'results', 'Results links', 'links', array( 'help' => 'Add after the event. Shows on the Results & Photos page.' ) ),

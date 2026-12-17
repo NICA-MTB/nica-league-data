@@ -48,8 +48,20 @@ final class NLD_Admin {
 		return '' !== $set ? $set : (string) NLD_Profile::get( 'name' );
 	}
 
-	/** URL base for event pages: /events/event-title/. Set under League Data > Export & settings, or with the nld_event_slug filter. */
+	/** URL base for event pages: derived from League profile event_page_slug, or nld_event_slug. */
 	public static function event_slug() {
+		$raw_slug = '';
+		if ( class_exists( 'NLD_Profile' ) && method_exists( 'NLD_Profile', 'get' ) ) {
+			$raw_slug = trim( (string) NLD_Profile::get( 'event_page_slug' ), '/' );
+		}
+
+		if ( '' !== $raw_slug ) {
+			$segments = array_filter( array_map( 'sanitize_title', explode( '/', $raw_slug ) ) );
+			if ( $segments ) {
+				return (string) apply_filters( 'nld_event_slug', implode( '/', $segments ) );
+			}
+		}
+
 		$slug = sanitize_title( (string) get_option( 'nld_event_slug', 'events' ) );
 		return sanitize_title( (string) apply_filters( 'nld_event_slug', '' !== $slug ? $slug : 'events' ) );
 	}

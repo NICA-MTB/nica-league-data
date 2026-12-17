@@ -267,7 +267,23 @@
 			var src = detail ? detail.parentNode.querySelector('.nld-tpop') : null;
 			var m = L.marker([p.lat, p.lng], { icon: icon, title: p.name, alt: p.name, keyboard: true, riseOnHover: true }).addTo(map);
 			if (src) {
-				m.bindPopup(function () { return src.cloneNode(true); }, {
+				m.bindPopup(function () {
+					var node = src.cloneNode(true);
+					if (p.name && !node.querySelector('.nld-tpop__name')) {
+						var titleEl = el('div', 'nld-tpop__name');
+						var strong = el('strong', '', p.name);
+						titleEl.appendChild(strong);
+						var logo = node.querySelector('.nld-tpop__logo');
+						if (logo && logo.nextSibling) {
+							node.insertBefore(titleEl, logo.nextSibling);
+						} else if (logo) {
+							node.appendChild(titleEl);
+						} else {
+							node.insertBefore(titleEl, node.firstChild);
+						}
+					}
+					return node;
+				}, {
 					maxWidth: 300,
 					minWidth: 210,
 					className: 'nld-popup',

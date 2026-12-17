@@ -23,6 +23,7 @@ final class NLD_Profile {
 				array( 'state', 'State or region', 'text', 'Indiana' ),
 				array( 'state_abbr', 'State abbreviation', 'text', 'IN' ),
 				array( 'season', 'Season', 'text', 'Fall' ),
+				array( 'event_page_slug', 'Events page slug', 'text', 'weekend-events' ),
 			),
 			'Colors'   => array(
 				array( 'primary_color', 'Primary color', 'color', '' ),
@@ -340,7 +341,7 @@ final class NLD_Profile {
 	}
 
 	private static function hidden_keys() {
-		return array( 'fundraiseup_id', 'donate_url', 'site_url', 'events_url' );
+		return array( 'fundraiseup_id', 'donate_url', 'site_url', 'events_url', 'handbook_url', 'event_page_slug' );
 	}
 
 	/** A custom token's value. Web addresses, emails and phone numbers can be printed as links: [league_facebook link="yes" text="Follow us"]. */
@@ -530,8 +531,9 @@ final class NLD_Profile {
 			}
 		}
 
-		$fru_id    = '';
-		$fru_table = defined( 'NLD_HUBDB_FRU_TABLE' ) ? trim( (string) NLD_HUBDB_FRU_TABLE ) : '';
+		$fru_id       = '';
+		$handbook_url = '';
+		$fru_table    = defined( 'NLD_HUBDB_FRU_TABLE' ) ? trim( (string) NLD_HUBDB_FRU_TABLE ) : '';
 		if ( '' !== $fru_table ) {
 			$fru_url = 'https://api.hubapi.com/cms/v3/hubdb/tables/' . rawurlencode( $fru_table ) . '/rows';
 			if ( '' !== $portal_id && ( ! defined( 'NLD_HUBSPOT_TOKEN' ) || '' === NLD_HUBSPOT_TOKEN ) ) {
@@ -542,9 +544,19 @@ final class NLD_Profile {
 				$fru_body = json_decode( wp_remote_retrieve_body( $fru_res ), true );
 				foreach ( (array) ( $fru_body['results'] ?? array() ) as $frow ) {
 					$fv   = $frow['values'] ?? array();
-					$fleg = isset( $fv['league_name'] ) ? trim( (string) $fv['league_name'] ) : '';
+					$fleg = isset( $fv['league_name'] ) ? trim( (string) $fv['league_name'] ) : ( isset( $fv['name'] ) ? trim( (string) $fv['name'] ) : '' );
 					if ( '' !== $fleg && 0 === strcasecmp( $fleg, $matched_name ) ) {
 						$fru_id = strtoupper( preg_replace( '/[^A-Za-z0-9]/', '', (string) ( $fv['fru_id'] ?? '' ) ) );
+
+						$hb_raw = $fv['handbook_url'] ?? '';
+						if ( is_array( $hb_raw ) && ! empty( $hb_raw['url'] ) ) {
+							$handbook_url = NLD_Util::clean_url( $hb_raw['url'] );
+						} elseif ( is_string( $hb_raw ) && '' !== trim( $hb_raw ) ) {
+							// Handles CSV/string shapes like "id,https://..." if ever returned as a string.
+							$parts        = explode( ',', $hb_raw );
+							$candidate_hb = trim( (string) end( $parts ) );
+							$handbook_url = NLD_Util::clean_url( $candidate_hb );
+						}
 						break;
 					}
 				}
@@ -555,8 +567,7 @@ final class NLD_Profile {
 			array(
 				'fields' => array(
 					'state'                          => $matched_name,
-					'name'                           => $matched_name . ' NICA',
-					'short_name'                     => ( '' !== $abbr ? $abbr : $matched_name ) . ' NICA',
+					'name'                           => $matched_name . ' Cycling League',
 					'state_abbr'                     => $abbr,
 					'primary_color'                  => NLD_Util::clean_hex( $str( 'league_color_1' ) ),
 					'secondary_color'                => NLD_Util::clean_hex( $str( 'league_color_2' ) ),
@@ -571,7 +582,8 @@ final class NLD_Profile {
 					'instagram'                      => NLD_Util::clean_url( $str( 'league_instagram' ) ),
 					'linkedin'                       => NLD_Util::clean_url( $str( 'league_linkedin' ) ),
 					'youtube'                        => NLD_Util::clean_url( $str( 'league_youtube' ) ),
-					'fundraiseup_id' 				 => $fru_id
+					'fundraiseup_id'                 => $fru_id,
+					'handbook_url'                   => $handbook_url,
 				),
 				'extras' => $extras,
 			)
@@ -668,10 +680,20 @@ final class NLD_Profile {
 			}
 		}
 		$out['fundraiseup_id'] = isset( $in['fundraiseup_id'] ) ? strtoupper( preg_replace( '/[^A-Za-z0-9]/', '', (string) $in['fundraiseup_id'] ) ) : '';
+		$out['handbook_url'] = isset( $in['handbook_url'] ) ? NLD_Util::clean_url( $in['handbook_url'] ) : '';
 		$out['custom_tokens']  = isset( $in['custom_tokens'] ) ? sanitize_textarea_field( $in['custom_tokens'] ) : '';
 		$out['output_css']     = empty( $in['output_css'] ) ? '0' : '1';
 		$out['replace_titles'] = empty( $in['replace_titles'] ) ? '0' : '1';
-		return array_filter( $out, function ( $v ) { return '' !== $v; } );
+		$raw_slug               = isset( $in['event_page_slug'] ) ? trim( (string) $in['event_page_slug'], " \t\n\r\0\x0B/" ) : '';
+		$slug_segments          = array_filter( array_map( 'sanitize_title', explode( '/', $raw_slug ) ) );
+		$out['event_page_slug'] = implode( '/', $slug_segments );
+
+		return array_filter(
+			$out,
+			function ( $v ) {
+				return '' !== $v;
+			}
+		);
 	}
 
 	private static function roles_ui( array $v ) {
@@ -738,6 +760,7 @@ final class NLD_Profile {
 		echo '<form method="post" action="options.php">';
 		settings_fields( 'nld_profile_group' );
 		echo '<input type="hidden" id="nld-p-fundraiseup_id" name="' . esc_attr( $opt . '[fundraiseup_id]' ) . '" value="' . esc_attr( (string) ( $v['fundraiseup_id'] ?? '' ) ) . '" />';
+		echo '<input type="hidden" id="nld-p-handbook_url" name="' . esc_attr( $opt . '[handbook_url]' ) . '" value="' . esc_attr( (string) ( $v['handbook_url'] ?? '' ) ) . '" />';
 		foreach ( self::fields() as $group => $rows ) {
 			echo '<h2>' . esc_html( $group ) . '</h2><table class="form-table" role="presentation">';
 			$locked = in_array( $group, array( 'Logos', 'Resources' ), true ) ? ' readonly aria-readonly="true"' : '';

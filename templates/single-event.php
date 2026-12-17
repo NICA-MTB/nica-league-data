@@ -11,23 +11,44 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 NLD_Pages::page_open();
 
-$events_url = (string) get_option( 'nld_events_url', '' );
+$events_slug = NLD_Admin::event_slug();
+$series_url  = home_url( '/' . $events_slug . '/' );
+$events_url  = (string) get_option( 'nld_events_url', '' );
+if ( '' === $events_url ) {
+	$events_url = $series_url;
+}
 
 while ( have_posts() ) :
 	the_post();
-	$e          = NLD_Fields::record( get_the_ID() );
-	$loc        = NLD_Pages::location_data( $e );
-	$dates      = NLD_Util::format_dates( $e['start_date'], $e['end_date'] );
-	$where      = NLD_Pages::where( $e );
-	$maps_link  = NLD_Pages::maps_link( $e );
-	$maps_embed = NLD_Pages::maps_embed( $e );
-	$buttons    = NLD_Pages::buttons_html( $e );
-	$content    = trim( $e['content'] );
-	$hero_style = '' !== $e['image'] ? ' style="background-image:url(' . esc_url( $e['image_full'] ) . ')"' : '';
+	$post_id     = get_the_ID();
+	$e           = NLD_Fields::record( $post_id );
+	$loc         = NLD_Pages::location_data( $e );
+	$dates       = NLD_Util::format_dates( $e['start_date'], $e['end_date'] );
+	$where       = NLD_Pages::where( $e );
+	$maps_link   = NLD_Pages::maps_link( $e );
+	$maps_embed  = NLD_Pages::maps_embed( $e );
+	$buttons     = NLD_Pages::buttons_html( $e );
+	$content     = trim( $e['content'] );
+	$hero_style  = '' !== $e['image'] ? ' style="background-image:url(' . esc_url( $e['image_full'] ) . ')"' : '';
+	$sticker_url = (string) get_post_meta( $post_id, '_event_sticker_url', true );
+	if ( '' === $sticker_url && ! empty( $e['sticker'] ) ) {
+		$sticker_url = (string) $e['sticker'];
+	}
+
+	$city_state_parts = array_filter(
+		array(
+			isset( $loc['city'] ) ? trim( (string) $loc['city'] ) : '',
+			isset( $loc['state'] ) ? trim( (string) $loc['state'] ) : '',
+		)
+	);
+	$venue_city_state = implode( ', ', $city_state_parts );
+	if ( '' === $venue_city_state && ! empty( $loc['address'] ) ) {
+		$venue_city_state = (string) $loc['address'];
+	}
 	?>
 	<main class="nld-single">
-		<header class="nld-hero<?php echo '' !== $e['image'] ? ' nld-hero--image' : ''; ?>"<?php echo $hero_style; // phpcs:ignore WordPress.Security.EscapeOutput ?>>
-			<div class="nld-hero__inner">
+		<header class="nld-hero<?php echo '' !== $e['image'] ? ' nld-hero--image' : ''; ?><?php echo '' !== $sticker_url ? ' nld-hero--has-sticker' : ''; ?>"<?php echo $hero_style; // phpcs:ignore WordPress.Security.EscapeOutput ?>>
+			<div class="nld-hero__inner nld-hero__content">
 				<?php if ( '' !== $e['event_type'] ) : ?>
 					<span class="nld-badge nld-badge--hero"><?php echo esc_html( $e['event_type'] ); ?></span>
 				<?php endif; ?>
@@ -40,43 +61,59 @@ while ( have_posts() ) :
 					<div class="nld-hero__address"><?php echo esc_html( $loc['address'] ); ?></div>
 				<?php endif; ?>
 			</div>
+
+			<?php if ( '' !== $sticker_url ) : ?>
+				<div class="nld-hero__sticker">
+					<img src="<?php echo esc_url( $sticker_url ); ?>" alt="<?php echo esc_attr( $e['name'] . ' sticker' ); ?>" loading="lazy" />
+				</div>
+			<?php endif; ?>
 		</header>
 
-		<div class="nld-single__wrap">
-			<?php if ( '' !== $events_url ) : ?>
-				<div class="nld-back"><a href="<?php echo esc_url( $events_url ); ?>">&larr; All events</a></div>
-			<?php endif; ?>
+		<div class="nld-breadcrumbs-bar">
+			<div class="nld-breadcrumbs">
+				<a href="<?php echo esc_url( home_url( '/' ) ); ?>">Home</a> &gt;
+				<a href="<?php echo esc_url( $series_url ); ?>">Events & Races</a> &gt;
+				<span><?php echo esc_html( $e['name'] ); ?></span>
+			</div>
+		</div>
 
+		<div class="nld-single__wrap">
 			<?php if ( '' !== $buttons ) : ?>
 				<div class="nld-actions"><?php echo $buttons; // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
 			<?php endif; ?>
 
 			<div class="nld-single__grid">
 				<div class="nld-single__main">
+					<h2 class="nld-h2">About this event</h2>
 					<?php if ( '' !== $content ) : ?>
-						<h2 class="nld-h2">About this event</h2>
-						<div class="nld-description"><?php echo apply_filters( 'the_content', $content ); // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
+						<div class="nld-description">
+							<?php echo apply_filters( 'the_content', $content ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+						</div>
+					<?php else : ?>
+						<div class="nld-description nld-placeholder-box">
+							<p class="nld-placeholder-text">Details coming soon.</p>
+						</div>
 					<?php endif; ?>
 				</div>
 
-				<aside class="nld-single__side">
-					<div class="nld-panel">
+				<aside class="nld-single__side nld-single__sidebar">
+					<div class="nld-panel nld-side-box">
 						<?php if ( '' !== $dates ) : ?>
-							<div class="nld-fact">
-								<div class="nld-fact__label"><?php echo NLD_Pages::icon( 'calendar' ); // phpcs:ignore WordPress.Security.EscapeOutput ?> Date</div>
-								<div class="nld-fact__value"><?php echo esc_html( $dates ); ?></div>
+							<div class="nld-fact nld-side-box__section">
+								<div class="nld-fact__label nld-side-box__label"><?php echo NLD_Pages::icon( 'calendar' ); // phpcs:ignore WordPress.Security.EscapeOutput ?> Date</div>
+								<div class="nld-fact__value nld-side-box__val"><?php echo esc_html( $dates ); ?></div>
 							</div>
 						<?php endif; ?>
-						<div class="nld-fact">
-							<div class="nld-fact__label"><?php echo NLD_Pages::icon( 'pin' ); // phpcs:ignore WordPress.Security.EscapeOutput ?> Location</div>
-							<div class="nld-fact__value">
+						<div class="nld-fact nld-side-box__section">
+							<div class="nld-fact__label nld-side-box__label"><?php echo NLD_Pages::icon( 'pin' ); // phpcs:ignore WordPress.Security.EscapeOutput ?> Location</div>
+							<div class="nld-fact__value nld-side-box__val">
 								<?php if ( '' !== $where ) : ?>
 									<?php if ( '' !== $loc['venue'] ) : ?>
 										<strong><?php echo esc_html( $loc['venue'] ); ?></strong><br />
 									<?php endif; ?>
-									<?php echo esc_html( $loc['address'] ); ?>
+									<?php echo esc_html( $venue_city_state ); ?>
 									<?php if ( '' !== $maps_link ) : ?>
-										<br /><a href="<?php echo esc_url( $maps_link ); ?>" target="_blank" rel="noopener noreferrer">Get directions</a>
+										<br /><a href="<?php echo esc_url( $maps_link ); ?>" target="_blank" rel="noopener noreferrer" class="nld-side-link">Get directions</a>
 									<?php endif; ?>
 								<?php else : ?>
 									<span class="nld-tbd">Location TBD</span>
@@ -86,15 +123,22 @@ while ( have_posts() ) :
 					</div>
 
 					<?php if ( '' !== $maps_embed ) : ?>
-						<div class="nld-map">
-							<iframe title="<?php echo esc_attr( 'Map of ' . ( '' !== $loc['venue'] ? $loc['venue'] : $loc['address'] ) ); ?>" src="<?php echo esc_url( $maps_embed ); ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+						<div class="nld-map nld-side-map-box">
+							<div class="nld-map-embed-container">
+								<iframe title="<?php echo esc_attr( 'Map of ' . ( '' !== $loc['venue'] ? $loc['venue'] : $loc['address'] ) ); ?>" src="<?php echo esc_url( $maps_embed ); ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+							</div>
 							<?php echo NLD_Pages::location_details_html( $e ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+							<?php if ( '' !== $maps_link ) : ?>
+								<a href="<?php echo esc_url( $maps_link ); ?>" target="_blank" rel="noopener noreferrer" class="nld-map-btn">Open in Maps</a>
+							<?php endif; ?>
 						</div>
 					<?php endif; ?>
 
-					<button type="button" class="nld-btn nld-btn--ghost nld-share-wide" data-nld-share data-url="<?php echo esc_url( get_permalink() ); ?>" data-title="<?php echo esc_attr( $e['name'] ); ?>">
-						<?php echo NLD_Pages::icon( 'share' ); // phpcs:ignore WordPress.Security.EscapeOutput ?> Share this event
-					</button>
+					<div class="nld-share-box">
+						<button type="button" class="nld-btn nld-btn--ghost nld-share-wide nld-share-trigger" data-nld-share data-url="<?php echo esc_url( get_permalink( $post_id ) ); ?>" data-title="<?php echo esc_attr( $e['name'] ); ?>">
+							<?php echo NLD_Pages::icon( 'share' ); // phpcs:ignore WordPress.Security.EscapeOutput ?> Share this event
+						</button>
+					</div>
 				</aside>
 			</div>
 		</div>

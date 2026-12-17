@@ -256,6 +256,16 @@ final class NLD_Display {
 			$date_label = self::format_event_date_smart( $e['start_date'], $e['end_date'], $today );
 			$dist_label = NLD_Pages::is_past( $e ) ? '' : self::event_distance_label( $e['start_date'], $today );
 
+			// Retrieve sticker URL (post meta first, falling back to schema image field if present).
+			$sticker_url = (string) get_post_meta( $e['id'], '_event_sticker_url', true );
+			if ( '' === $sticker_url && ! empty( $e['sticker'] ) ) {
+				$sticker_url = (string) $e['sticker'];
+			}
+			$sticker_html = '';
+			if ( '' !== $sticker_url ) {
+				$sticker_html = '<div class="nld-card__sticker"><img src="' . esc_url( $sticker_url ) . '" alt="' . esc_attr( $e['name'] . ' sticker' ) . '" loading="lazy" /></div>';
+			}
+
 			$badges = '';
 			if ( '' !== $e['event_type'] ) {
 				$badges .= '<span class="nld-badge">' . esc_html( $e['event_type'] ) . '</span>';
@@ -282,11 +292,20 @@ final class NLD_Display {
 				. ( '' !== $badges ? '<div class="nld-card__badges">' . $badges . '</div>' : '' )
 				. '</div>';
 
+			$card_meta = '<div class="nld-card__meta">'
+				. '<h3 class="nld-card__title">' . self::title_html( $e ) . '</h3>'
+				. $where_html
+				. '</div>';
+
+			$card_row = '<div class="nld-card__row">'
+				. $card_meta
+				. $sticker_html
+				. '</div>';
+
 			$cards .= '<article class="nld-card' . ( NLD_Pages::is_past( $e ) ? ' nld-card--past' : '' ) . '" data-type="' . esc_attr( $e['event_type_slug'] ) . '"' . $hidden_attr . '>'
 				. '<div class="nld-card__body">'
 				. $top_row
-				. '<h3 class="nld-card__title">' . self::title_html( $e ) . '</h3>'
-				. $where_html
+				. $card_row
 				. '</div>'
 				. ( '' !== $btns ? '<div class="nld-card__buttons">' . $btns . '</div>' : '' )
 				. '</article>';
@@ -681,12 +700,14 @@ private static function hubdb_sponsors() {
 	}
 
 	/** One team's details: used in the map pop-up and inline in the expandable list. */
-	private static function team_detail( array $r, $img, $meta ) {
+	private static function team_detail( array $r, $img, $meta, $show_title = false ) {
 		$h = '<div class="nld-tpop">';
 		if ( '' !== $img ) {
 			$h .= '<img class="nld-tpop__logo" src="' . esc_url( $img ) . '" alt="" loading="lazy" />';
 		}
-		$h .= '<div class="nld-tpop__name">' . esc_html( $r['name'] ) . '</div>';
+		if ( $show_title && ! empty( $r['name'] ) ) {
+			$h .= '<div class="nld-tpop__name"><strong>' . esc_html( $r['name'] ) . '</strong></div>';
+		}
 		if ( '' !== $meta ) {
 			$h .= '<div class="nld-tpop__meta">' . esc_html( $meta ) . '</div>';
 		}
