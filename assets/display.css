@@ -1066,6 +1066,7 @@ a.nld-btn--outline:not([target])::after {
 }
 .nld-events .nld-card {
   box-sizing: border-box;
+  overflow: hidden;
   container-type: inline-size;
   display: flex;
   flex-direction: column;
@@ -1082,7 +1083,7 @@ a.nld-btn--outline:not([target])::after {
 }
 .nld-card__body {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
   gap: 16px;
   flex-direction: column;
@@ -1119,6 +1120,7 @@ a.nld-btn--outline:not([target])::after {
 	align-items: center;
 	justify-content: space-between;
 	gap: 18px;
+  width: 100%;
 }
 .nld-card__meta {
 	flex: 1 1 auto;
@@ -1206,30 +1208,45 @@ a.nld-btn--outline:not([target])::after {
 .nld-card a.leaguePrimaryBtn.nld-btn {
   font-size: 0.8em !important;
 }
-@media (max-width: 768px) {
+/* When the CARD ITSELF is narrow (mobile OR tight 2/3-column grid) */
+@container (max-width: 480px) {
+  .nld-card__body {
+    gap: 12px;
+  }
+
+  .nld-card__row {
+    display: contents; /* unwraps row so sticker & meta become direct children of .nld-card__body */
+  }
+
+  .nld-card__sticker {
+    order: 1;
+    justify-content: center; /* or flex-start if you prefer it left-aligned */
+    background: #f4f6f9;
+    border-bottom: 1px solid var(--nld-event-card-border, #e3e6eb);
+    margin: -40px -40px 12px; /* cancels the card's 40px top/left/right padding */
+    padding: 24px 40px;
+  }
+
+  .nld-card__sticker img {
+    max-width: 150px;
+    max-height: 100px;
+  }
+
+  .nld-card__top {
+    order: 2;
+    flex-direction: column-reverse; /* puts badges above the date */
+    align-items: flex-start;
+    gap: 1em;
+  }
+
+  .nld-card__meta {
+    order: 3;
+  }
+
   .nld-card__badges {
     justify-content: flex-start;
     margin-left: 0;
-    flex-basis: 100%;
-    margin-top: 8px;
-  }
-  .nld-card .nld-card__title {
-    margin-top: 12px !important;
-  }
-}
-@media (max-width: 600px) {
-  .nld-card__body {
-    flex-direction: column-reverse;
-    align-items: center;
-    text-align: center;
-    gap: 12px;
-  }
-  .nld-card__where {
-    justify-content: center;
-  }
-  .nld-card__sticker img {
-    max-width: 130px;
-    max-height: 130px;
+    margin-top: 0;
   }
 }
 .nld-badge--hero {
