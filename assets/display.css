@@ -1204,6 +1204,7 @@ a.nld-btn--outline:not([target])::after {
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 18px;
+  font-size: 0.9em !important;
 }
 .nld-card a.leaguePrimaryBtn.nld-btn {
   font-size: 0.8em !important;
