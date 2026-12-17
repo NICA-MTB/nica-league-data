@@ -85,110 +85,110 @@
 	}
 
 	/* ------------------------------------------------ Staff: click a circle for the bio */
+
 	function initStaff() {
-		const grid        = document.getElementById('nica-staff-grid');
-		const modal       = document.getElementById('nica-staff-modal');
-		const overlay     = modal?.querySelector('.nica-staff-modal-overlay');
-		const closeBtn    = modal?.querySelector('.nica-modal-close');
-		const prevBtn     = modal?.querySelector('.nica-modal-prev');
-		const nextBtn     = modal?.querySelector('.nica-modal-next');
-		const showMoreBtn = document.getElementById('nica-show-more-btn');
+		var grid        = document.getElementById('nica-staff-grid');
+		var modal       = document.getElementById('nica-staff-modal');
+		if (!grid || !modal) { return; }
 
-		if (!grid || !modal) return;
+		var overlay     = modal.querySelector('.nica-staff-modal-overlay');
+		var closeBtn    = modal.querySelector('.nica-modal-close');
+		var prevBtn     = modal.querySelector('.nica-modal-prev');
+		var nextBtn     = modal.querySelector('.nica-modal-next');
+		var showMoreBtn = document.getElementById('nica-show-more-btn');
 
-		let allCards = Array.from(grid.querySelectorAll('.nica-staff-card'));
-		let currentIndex = 0;
+		var allCards = Array.prototype.slice.call(grid.querySelectorAll('.nica-staff-card'));
+		var currentIndex = 0;
 
 		function openModal(index) {
 			currentIndex = index;
-			const card = allCards[index];
-			if (!card) return;
+			var card = allCards[index];
+			if (!card) { return; }
 
-			const animated = modal.querySelectorAll('.nica-modal-info-col h4, .nica-modal-job-title, .nica-modal-email, .nica-modal-bio');
-			animated.forEach(el => {
-				el.style.cssText = 'transition: none; opacity: 0; transform: translateY(10px);';
-			});
+			var nameEl  = document.getElementById('nica-modal-name');
+			var titleEl = document.getElementById('nica-modal-title');
+			var titleSp = titleEl ? titleEl.querySelector('span') : null;
+			var emailEl = document.getElementById('nica-modal-email');
+			var emailSp = emailEl ? emailEl.querySelector('span') : null;
+			var bioEl   = document.getElementById('nica-modal-bio');
+			var imgEl   = document.getElementById('nica-modal-img');
 
-			document.getElementById('nica-modal-name').textContent = card.dataset.name || '';
-			document.querySelector('#nica-modal-title span').textContent = card.dataset.title || '';
-			document.getElementById('nica-modal-title').style.display = card.dataset.title ? '' : 'none';
-			document.getElementById('nica-modal-bio').innerHTML = card.dataset.bio || '';
+			if (nameEl) { nameEl.textContent = card.getAttribute('data-name') || ''; }
 
-			const emailSpan = document.querySelector('#nica-modal-email span');
-			const emailRow  = document.getElementById('nica-modal-email');
-			if (card.dataset.email) {
-				emailSpan.innerHTML = `<a href="mailto:${card.dataset.email}">${card.dataset.email}</a>`;
-				emailRow.style.display = '';
-			} else {
-				emailSpan.innerHTML = '';
-				emailRow.style.display = 'none';
+			var titleVal = card.getAttribute('data-title') || '';
+			if (titleEl && titleSp) {
+				titleSp.textContent = titleVal;
+				titleEl.style.display = titleVal ? '' : 'none';
 			}
 
-			const img = document.getElementById('nica-modal-img');
-			img.src = card.dataset.img || 'https://files.nationalmtb.org/hubfs/Web-Assets/staff-placeholder.jpg';
-			img.style.objectPosition = card.dataset.alignment || 'center';
-			img.alt = card.dataset.imgAlt || card.dataset.name || '';
-			img.style.display = 'block';
+			var emailVal = card.getAttribute('data-email') || '';
+			if (emailEl && emailSp) {
+				if (emailVal) {
+					emailSp.innerHTML = '<a href="mailto:' + emailVal.replace(/"/g, '&quot;') + '">' + emailVal + '</a>';
+					emailEl.style.display = '';
+				} else {
+					emailSp.innerHTML = '';
+					emailEl.style.display = 'none';
+				}
+			}
 
-			if (prevBtn) prevBtn.style.display = index === 0 ? 'none' : '';
-			if (nextBtn) nextBtn.style.display = index === allCards.length - 1 ? 'none' : '';
+			if (bioEl) { bioEl.innerHTML = card.getAttribute('data-bio') || ''; }
 
+			if (imgEl) {
+				var imgUrl = card.getAttribute('data-img') || 'https://files.nationalmtb.org/hubfs/Web-Assets/staff-placeholder.jpg';
+				imgEl.src = imgUrl;
+				imgEl.style.objectPosition = card.getAttribute('data-alignment') || 'center';
+				imgEl.alt = card.getAttribute('data-img-alt') || card.getAttribute('data-name') || '';
+				imgEl.style.display = 'block';
+			}
+
+			if (prevBtn) { prevBtn.style.display = index === 0 ? 'none' : ''; }
+			if (nextBtn) { nextBtn.style.display = index === allCards.length - 1 ? 'none' : ''; }
+
+			modal.classList.remove('is-open');
+			void modal.offsetWidth;
 			modal.classList.add('is-open');
-			document.body.style.overflow = 'hidden';
-
-			requestAnimationFrame(() => {
-				requestAnimationFrame(() => {
-					animated.forEach(el => {
-						if (el.style.display === 'none') {
-							el.style.cssText = 'display: none;';
-						} else {
-							el.style.cssText = '';
-						}
-					});
-				});
-			});
+			document.documentElement.classList.add('nld-noscroll');
 		}
 
 		function closeModal() {
 			modal.classList.remove('is-open');
-			document.body.style.overflow = '';
+			document.documentElement.classList.remove('nld-noscroll');
 		}
 
 		grid.addEventListener('click', function (e) {
-			if (e.target.closest('a')) return;
-			const card = e.target.closest('.nica-staff-card');
-			if (!card) return;
-			const index = allCards.indexOf(card);
-			if (index !== -1) openModal(index);
+			if (e.target.closest && e.target.closest('a')) { return; }
+			var card = e.target.closest ? e.target.closest('.nica-staff-card') : null;
+			if (!card) { return; }
+			var idx = allCards.indexOf(card);
+			if (idx !== -1) { openModal(idx); }
 		});
 
-		prevBtn?.addEventListener('click', () => openModal(currentIndex - 1));
-		nextBtn?.addEventListener('click', () => openModal(currentIndex + 1));
-
-		closeBtn?.addEventListener('click', closeModal);
-		overlay?.addEventListener('click', closeModal);
+		if (prevBtn) { prevBtn.addEventListener('click', function () { if (currentIndex > 0) { openModal(currentIndex - 1); } }); }
+		if (nextBtn) { nextBtn.addEventListener('click', function () { if (currentIndex < allCards.length - 1) { openModal(currentIndex + 1); } }); }
+		if (closeBtn) { closeBtn.addEventListener('click', closeModal); }
+		if (overlay) { overlay.addEventListener('click', closeModal); }
 
 		document.addEventListener('keydown', function (e) {
-			if (!modal.classList.contains('is-open')) return;
-			if (e.key === 'Escape') closeModal();
-			if (e.key === 'ArrowLeft' && currentIndex > 0) openModal(currentIndex - 1);
-			if (e.key === 'ArrowRight' && currentIndex < allCards.length - 1) openModal(currentIndex + 1);
+			if (!modal.classList.contains('is-open')) { return; }
+			if (e.key === 'Escape') { closeModal(); }
+			if (e.key === 'ArrowLeft' && currentIndex > 0) { openModal(currentIndex - 1); }
+			if (e.key === 'ArrowRight' && currentIndex < allCards.length - 1) { openModal(currentIndex + 1); }
 		});
 
 		if (showMoreBtn) {
-			const limit = parseInt(showMoreBtn.dataset.limit, 10) || 6;
+			var limit = parseInt(showMoreBtn.getAttribute('data-limit'), 10) || 6;
 			showMoreBtn.addEventListener('click', function () {
-				const hidden = grid.querySelectorAll('.nica-staff-card[style*="display:none"], .nica-staff-card[style*="display: none"]');
-				let revealed = 0;
-				hidden.forEach(function (card) {
-					if (revealed < limit) {
-						card.style.display = '';
-						revealed++;
-					}
-				});
-				allCards = Array.from(grid.querySelectorAll('.nica-staff-card'));
-				const stillHidden = grid.querySelectorAll('.nica-staff-card[style*="display:none"], .nica-staff-card[style*="display: none"]');
-				if (stillHidden.length === 0) showMoreBtn.parentElement.style.display = 'none';
+				var hidden = grid.querySelectorAll('.nica-staff-card[style*="display:none"], .nica-staff-card[style*="display: none"]');
+				var revealed = 0;
+				for (var i = 0; i < hidden.length && revealed < limit; i++) {
+					hidden[i].style.display = '';
+					revealed++;
+				}
+				var stillHidden = grid.querySelectorAll('.nica-staff-card[style*="display:none"], .nica-staff-card[style*="display: none"]');
+				if (stillHidden.length === 0 && showMoreBtn.parentNode) {
+					showMoreBtn.parentNode.style.display = 'none';
+				}
 			});
 		}
 	}

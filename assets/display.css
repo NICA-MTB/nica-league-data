@@ -59,6 +59,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
+  align-items: center !important;
 }
 .nld-spons.is-ready .nld-spons__track {
   flex-wrap: nowrap;
@@ -188,219 +189,250 @@ a.nld-spon:hover .nld-spon__logo {
   outline-offset: 2px;
 }
 
-/* ---------- Staff: circles with a pop-up bio ---------- */
-.nld-crew {
-  margin: 2em 0;
-}
-.nld-crew,
-.nld-teams {
-  container-type: inline-size;
-}
-.nld-crew__grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 38px 28px;
-}
-@container (max-width: 900px) {
-  .nld-crew__grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-@container (max-width: 560px) {
-  .nld-crew__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 28px 16px;
-  }
-}
-.nld-crew__card {
-  text-align: center;
-}
-.nld-crew__open {
-  display: block;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: inherit;
-  text-align: center;
-  cursor: default;
-}
-button.nld-crew__open {
-  cursor: pointer;
-}
-.nld-crew__photo {
-  display: block;
-  width: 86%;
-  max-width: 270px;
-  aspect-ratio: 1;
-  margin: 0 auto 16px;
-  border-radius: 50%;
-  background: #e8ebf2;
-  box-shadow: 5px 5px 0 0 var(--nld-dir-accent);
-  overflow: hidden;
-  box-sizing: border-box;
-}
-.nld-crew__photo img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-button.nld-crew__open:hover .nld-crew__photo {
-  box-shadow: 7px 7px 0 0 var(--nld-dir-accent);
-}
-.nld-crew__name {
-  display: block;
-  font-weight: 900;
-  font-size: 1.3em;
-  line-height: 1.1;
-  text-transform: uppercase;
-  color: #1d1d1d !important;
-}
-.nld-crew__title {
-  display: block;
-  margin-top: 8px;
-  color: var(--nld-dir-ink) !important;
-}
-.nld-crew__mail {
-  margin-top: 2px;
-  overflow-wrap: anywhere;
-}
-.nld-crew__mail a {
-  color: var(--nld-dir-ink) !important;
-  text-decoration: underline !important;
-  text-decoration-color: var(--nld-dir-accent) !important;
-  text-decoration-thickness: 2px !important;
-  text-underline-offset: 4px;
-}
-button.nld-crew__open:focus-visible {
-  outline: 3px solid var(--nld-dir-accent);
-  outline-offset: 6px;
-  border-radius: 12px;
+/* ─── Staff Grid ([league-staff]) ─── */
+.nica-staff-grid {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 2rem 1.75rem;
+	max-width: 1000px !important;
+	margin: 0 auto;
 }
 
-.nld-noscroll {
-  overflow: hidden;
+@media (max-width: 900px) {
+	.nica-staff-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.nld-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 100000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
+
+@media (max-width: 560px) {
+	.nica-staff-grid { grid-template-columns: minmax(0, 1fr); }
 }
-.nld-modal[hidden] {
-  display: none;
+
+.nica-staff-card {
+	cursor: pointer;
+	text-align: center;
 }
-.nld-modal__backdrop {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.58);
+
+.nica-staff-img-wrap {
+	border-radius: 50%;
+	overflow: hidden;
+	aspect-ratio: 1 / 1;
+	background: #f0f0f0;
+	max-width: 12em;
+	width: 85%;
+	margin: 0 auto 0.85rem;
+	box-shadow: 4px 4px 0 0 var(--leaguePrimaryColor, #3272b8) !important;
 }
-.nld-modal__box {
-  position: relative;
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 880px;
-  max-height: 92vh;
-  overflow: auto;
-  background: #fff;
-  border-radius: 26px;
-  padding: 44px 64px 40px;
-  outline: none;
+
+.nica-staff-img-wrap img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+	transition: transform 0.3s ease;
 }
-.nld-modal__body {
-  text-align: center;
+
+.nica-staff-card:hover .nica-staff-img-wrap img {
+	transform: scale(1.03);
 }
-.nld-modal__photo {
-  display: block;
-  width: min(340px, 60vw);
-  aspect-ratio: 1;
-  margin: 0 auto 18px;
-  border-radius: 50%;
-  object-fit: cover;
-  box-shadow: 5px 5px 0 0 var(--nld-dir-accent);
+
+.nica-staff-name {
+	margin: 0 0 0.25rem !important;
+	text-align: center;
+	font-size: 1.25em !important;
+	line-height: 1.2;
 }
-.nld-modal__name {
-  font-weight: 900;
-  font-size: 2em;
-  line-height: 1.1;
-  text-transform: uppercase;
-  color: #1d1d1d !important;
+
+.nica-staff-job-title,
+.nica-staff-email-link {
+	margin: 0.2rem 0 0;
+	color: #555;
+	font-size: 0.9rem !important;
+	line-height: 1.35;
+	text-align: center;
+	overflow-wrap: anywhere;
 }
-.nld-modal__title {
-  margin-top: 12px;
-  color: var(--nld-dir-ink) !important;
-  font-size: 1.1em;
+
+.nica-staff-job-title {
+	margin-bottom: 0 !important;
 }
-.nld-modal__email {
-  margin-top: 10px;
-  color: var(--nld-dir-ink) !important;
+
+/* ─── Show More ─── */
+.nica-staff-show-more-wrap {
+	text-align: center;
+	margin-top: 2rem;
 }
-.nld-modal__email a {
-  color: var(--nld-dir-ink) !important;
-  text-decoration: underline !important;
-  text-decoration-color: var(--nld-dir-accent) !important;
-  text-decoration-thickness: 2px !important;
-  text-underline-offset: 4px;
+
+.nica-show-more-btn {
+	padding: 0.6rem 1.6rem;
+	cursor: pointer;
+	border: 2px solid var(--leaguePrimaryColor, #3272b8);
+	background: transparent;
+	color: inherit;
+	border-radius: 6px;
+	font-size: 1rem;
 }
-.nld-modal__bio {
-  margin-top: 22px;
-  text-align: center;
-  line-height: 1.75;
-  font-size: 1.05em;
-  color: #333 !important;
+
+/* ─── Modal ─── */
+.nica-staff-modal {
+	display: none;
+	position: fixed;
+	inset: 0;
+	z-index: 100000;
+	align-items: center;
+	justify-content: center;
 }
-.nld-modal__bio p {
-  margin: 0 0 0.8em;
-  color: #333 !important;
+
+.nica-staff-modal.is-open {
+	display: flex;
 }
-.nld-modal__x,
-.nld-modal__nav {
-  position: absolute;
-  border: 0;
-  background: none;
-  color: #111;
-  cursor: pointer;
-  line-height: 1;
-  padding: 8px;
+
+.nica-staff-modal-overlay {
+	position: absolute;
+	inset: 0;
+	background: rgba(0, 0, 0, 0.55);
 }
-.nld-modal__x {
-  top: 18px;
-  right: 22px;
-  font-size: 34px;
+
+.nica-staff-modal-inner {
+	position: relative;
+	background: #fff;
+	border-radius: 16px;
+	max-width: 800px;
+	width: 90%;
+	max-height: 90vh;
+	overflow: hidden;
+	z-index: 1;
+	padding: 0;
+	opacity: 0;
+	transform: translateY(16px);
+	transition: opacity 0.3s ease, transform 0.3s ease;
 }
-.nld-modal__nav {
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 30px;
+
+.nica-staff-modal.is-open .nica-staff-modal-inner {
+	opacity: 1;
+	transform: translateY(0);
 }
-.nld-modal__nav[hidden] {
-  display: none;
+
+.nica-modal-body {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 2.5rem 3rem;
+	overflow-y: auto;
+	max-height: 90vh;
 }
-.nld-modal__prev {
-  left: 14px;
+
+.nica-modal-img-col {
+	width: 85%;
+	max-width: 12em;
+	border-radius: 50%;
+	overflow: hidden;
+	flex-shrink: 0;
+	box-shadow: 4px 4px 0 0 var(--leaguePrimaryColor, #3272b8) !important;
+	aspect-ratio: 1 / 1;
 }
-.nld-modal__next {
-  right: 14px;
+
+.nica-modal-img-col img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
 }
-.nld-modal__x:focus-visible,
-.nld-modal__nav:focus-visible {
-  outline: 3px solid var(--nld-dir-accent);
-  border-radius: 6px;
+
+.nica-modal-info-col {
+	width: 100%;
+	text-align: center;
 }
-@media (max-width: 640px) {
-  .nld-modal__box {
-    padding: 44px 36px 28px;
-    border-radius: 20px;
-  }
-  .nld-modal__name {
-    font-size: 1.6em;
-  }
+
+#nica-modal-name {
+	font-size: 1.8em;
+	text-align: center;
+	margin: 0.8em 0 10px !important;
+}
+
+#nica-modal-bio,
+#nica-modal-email,
+#nica-modal-title {
+	font-size: 0.95em;
+	text-align: center;
+}
+
+#nica-modal-title {
+	margin: 0 0 10px !important;
+	color: #555;
+}
+
+#nica-modal-email {
+	margin: 0.25rem 0 1rem;
+}
+
+#nica-modal-email[style*="display: none"],
+#nica-modal-email[style*="display:none"] {
+	display: none !important;
+}
+
+#nica-modal-bio {
+	line-height: 1.7;
+}
+
+#nica-modal-bio p {
+	line-height: 1.7em !important;
+}
+
+.nica-modal-close {
+	position: absolute;
+	top: 0.85rem;
+	right: 1rem;
+	background: none;
+	border: none;
+	font-size: 1.75rem;
+	cursor: pointer;
+	line-height: 1;
+	z-index: 10;
+	color: #333 !important;
+}
+
+.nica-modal-prev,
+.nica-modal-next {
+	position: fixed;
+	top: 50%;
+	transform: translateY(-50%);
+	background: rgba(255, 255, 255, 0.85);
+	border: none;
+	font-size: 1.75rem;
+	cursor: pointer;
+	padding: 0.5rem 0.75rem;
+	z-index: 100001;
+	color: #333 !important;
+	border-radius: 50%;
+}
+
+.nica-modal-prev { left: max(1rem, calc(50% - 460px)); }
+.nica-modal-next { right: max(1rem, calc(50% - 460px)); }
+
+@media (max-width: 900px) {
+	.nica-modal-prev { left: 0.5rem; }
+	.nica-modal-next { right: 0.5rem; }
+}
+
+.nica-modal-info-col h4,
+.nica-modal-info-col .nica-modal-job-title,
+.nica-modal-info-col .nica-modal-email,
+.nica-modal-info-col .nica-modal-bio {
+	opacity: 0;
+	transform: translateY(10px);
+	transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.nica-modal-info-col h4 { transition-delay: 0.15s; }
+.nica-modal-info-col .nica-modal-job-title { transition-delay: 0.25s; }
+.nica-modal-info-col .nica-modal-email { transition-delay: 0.35s; }
+.nica-modal-info-col .nica-modal-bio { transition-delay: 0.45s; }
+
+.nica-staff-modal.is-open .nica-modal-info-col h4,
+.nica-staff-modal.is-open .nica-modal-info-col .nica-modal-job-title,
+.nica-staff-modal.is-open .nica-modal-info-col .nica-modal-email,
+.nica-staff-modal.is-open .nica-modal-info-col .nica-modal-bio {
+	opacity: 1;
+	transform: translateY(0);
 }
 
 /* ---------- Teams: map with pop-ups + condensed list ---------- */
@@ -466,7 +498,7 @@ button.nld-crew__open:focus-visible {
 }
 .nld-tlist__item {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: flex-start;
   gap: 2px;
   width: 100%;
@@ -478,6 +510,7 @@ button.nld-crew__open:focus-visible {
   color: var(--nld-dark) !important;
   font: inherit;
   text-align: left;
+  justify-content: space-between;
   cursor: pointer;
 }
 .nld-tlist__item:hover {
