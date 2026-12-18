@@ -23,7 +23,6 @@ final class NLD_Profile {
 				array( 'state', 'State or region', 'text', 'Indiana' ),
 				array( 'state_abbr', 'State abbreviation', 'text', 'IN' ),
 				array( 'season', 'Season', 'text', 'Fall' ),
-				array( 'event_page_slug', 'Events page slug', 'text', 'weekend-events' ),
 			),
 			'Colors'   => array(
 				array( 'primary_color', 'Primary color', 'color', '' ),
@@ -684,9 +683,6 @@ final class NLD_Profile {
 		$out['custom_tokens']  = isset( $in['custom_tokens'] ) ? sanitize_textarea_field( $in['custom_tokens'] ) : '';
 		$out['output_css']     = empty( $in['output_css'] ) ? '0' : '1';
 		$out['replace_titles'] = empty( $in['replace_titles'] ) ? '0' : '1';
-		$raw_slug               = isset( $in['event_page_slug'] ) ? trim( (string) $in['event_page_slug'], " \t\n\r\0\x0B/" ) : '';
-		$slug_segments          = array_filter( array_map( 'sanitize_title', explode( '/', $raw_slug ) ) );
-		$out['event_page_slug'] = implode( '/', $slug_segments );
 
 		return array_filter(
 			$out,

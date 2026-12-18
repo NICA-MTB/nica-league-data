@@ -13,6 +13,17 @@ NLD_Pages::page_open();
 
 $events_slug = NLD_Admin::event_slug();
 $series_url  = home_url( '/' . $events_slug . '/' );
+$series_label = 'Events Calendar';
+$series_page  = get_page_by_path( $events_slug ); // a page whose URL matches the slug, e.g. /events/
+if ( ! $series_page ) {
+	// otherwise use the "All events page" from League Data settings, if one is set
+	$all_events_url = (string) get_option( 'nld_events_url', '' );
+	$series_id      = '' !== $all_events_url ? url_to_postid( $all_events_url ) : 0;
+	$series_page    = $series_id ? get_post( $series_id ) : null;
+}
+if ( $series_page && 'publish' === $series_page->post_status && '' !== trim( get_the_title( $series_page ) ) ) {
+	$series_label = get_the_title( $series_page );
+}
 $events_url  = (string) get_option( 'nld_events_url', '' );
 if ( '' === $events_url ) {
 	$events_url = $series_url;
@@ -95,7 +106,7 @@ while ( have_posts() ) :
 		<div class="nld-breadcrumbs-bar">
 			<div class="nld-breadcrumbs">
 				<a href="<?php echo esc_url( home_url( '/' ) ); ?>">Home</a> &gt;
-				<a href="<?php echo esc_url( $series_url ); ?>">Events & Races</a> &gt;
+				<a href="<?php echo esc_url( $series_url ); ?>"><?php echo esc_html( $series_label ); ?></a> &gt;
 				<span><?php echo esc_html( $e['name'] ); ?></span>
 			</div>
 		</div>

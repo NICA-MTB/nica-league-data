@@ -50,22 +50,24 @@ final class NLD_Admin {
 		return '' !== $set ? $set : (string) NLD_Profile::get( 'name' );
 	}
 
-	/** URL base for event pages: derived from League profile event_page_slug, or nld_event_slug. */
+	/** URL base for event pages. Set on Event settings. */
 	public static function event_slug() {
-		$raw_slug = '';
-		if ( class_exists( 'NLD_Profile' ) && method_exists( 'NLD_Profile', 'get' ) ) {
-			$raw_slug = trim( (string) NLD_Profile::get( 'event_page_slug' ), '/' );
-		}
-
-		if ( '' !== $raw_slug ) {
-			$segments = array_filter( array_map( 'sanitize_title', explode( '/', $raw_slug ) ) );
-			if ( $segments ) {
-				return (string) apply_filters( 'nld_event_slug', implode( '/', $segments ) );
+		// One-time carry-over: sites that had a slug on the League profile keep the same URL.
+		if ( ! get_option( 'nld_slug_migrated' ) ) {
+			$legacy = class_exists( 'NLD_Profile' ) ? trim( (string) NLD_Profile::get( 'event_page_slug' ), '/' ) : '';
+			if ( '' !== $legacy ) {
+				update_option( 'nld_event_slug', $legacy );
 			}
+			update_option( 'nld_slug_migrated', 1, false );
 		}
+		$raw      = trim( (string) get_option( 'nld_event_slug', 'events' ), '/' );
+		$segments = array_filter( array_map( 'sanitize_title', explode( '/', $raw ) ) );
+		return (string) apply_filters( 'nld_event_slug', $segments ? implode( '/', $segments ) : 'events' );
+	}
 
-		$slug = sanitize_title( (string) get_option( 'nld_event_slug', 'events' ) );
-		return sanitize_title( (string) apply_filters( 'nld_event_slug', '' !== $slug ? $slug : 'events' ) );
+	public static function sanitize_event_slug( $v ) {
+		$segments = array_filter( array_map( 'sanitize_title', explode( '/', trim( (string) $v, " \t\n\r\0\x0B/" ) ) ) );
+		return $segments ? implode( '/', $segments ) : 'events';
 	}
 
 	public static function register_types() {
@@ -346,7 +348,6 @@ public static function save_location_meta( $term_id ) {
 
 	public static function register_settings() {
 		register_setting( 'nld_settings', 'nld_league', array( 'type' => 'string', 'sanitize_callback' => 'sanitize_text_field' ) );
-		register_setting( 'nld_settings', 'nld_event_slug', array( 'type' => 'string', 'sanitize_callback' => function ( $v ) { $v = sanitize_title( (string) $v ); return '' === $v ? 'events' : $v; } ) );
 		register_setting( 'nld_settings', 'nld_events_url', array( 'type' => 'string', 'sanitize_callback' => function ( $v ) { return NLD_Util::clean_url( $v ); } ) );
 
 		register_setting(
@@ -357,6 +358,13 @@ public static function save_location_meta( $term_id ) {
 				'sanitize_callback' => array( __CLASS__, 'sanitize_event_styling' ),
 				'default'           => array(),
 			)
+		);
+
+		register_setting( 'nld_event_styling', 'nld_event_slug', array(
+			'type'              => 'string',
+			'sanitize_callback' => array( __CLASS__, 'sanitize_event_slug' ),
+			'default'           => 'events',
+			) 
 		);
 	}
 
@@ -387,8 +395,6 @@ public static function save_location_meta( $term_id ) {
 		}
 		echo '<p class="description">Added as a &ldquo;league&rdquo; column in every CSV, so files from different leagues can be combined later. Left blank, it uses the name from the <a href="' . esc_url( admin_url( 'admin.php?page=nld-profile' ) ) . '">League profile</a>.</p></td></tr>';
 		echo '<tr><th scope="row">Plugin updates</th><td>' . ( '' !== NLD_GITHUB_REPO ? 'Checking <code>' . esc_html( NLD_GITHUB_REPO ) . '</code>. Use &ldquo;Check for updates&rdquo; on the Plugins page to look now.' : 'Not connected. Set <code>NLD_GITHUB_REPO</code> (see the top of <code>nica-league-data.php</code>) to get &ldquo;Update available&rdquo; notices.' ) . '</td></tr>';
-		echo '<tr><th scope="row"><label for="nld_event_slug">Event page URL</label></th><td><code>' . esc_html( home_url( '/' ) ) . '</code><input type="text" id="nld_event_slug" name="nld_event_slug" class="regular-text" style="width:160px" value="' . esc_attr( self::event_slug() ) . '" /><code>/event-name/</code>'
-			. '<p class="description">Only events with &ldquo;Give this event its own page&rdquo; checked get a page.</p></td></tr>';
 		echo '<tr><th scope="row"><label for="nld_events_url">All events page</label></th><td><input type="text" id="nld_events_url" name="nld_events_url" class="regular-text" value="' . esc_attr( (string) get_option( 'nld_events_url', '' ) ) . '" placeholder="' . esc_attr( home_url( '/events/' ) ) . '" />'
 			. '<p class="description">The page that holds <code>[league-events]</code>. An &ldquo;All events&rdquo; link back to it shows on event pages. Leave blank for no link.</p></td></tr></table>';
 		submit_button();
@@ -633,6 +639,15 @@ public static function save_location_meta( $term_id ) {
 							<?php endforeach; ?>
 						</fieldset>
 						<p class="nld-ev-tip"><strong>Need a different layout on one page?</strong> Add it to the shortcode: <code>[league-events layout="bars"]</code>, <code>[league-events layout="timeline"]</code> or <code>[league-events layout="grid" columns="2"]</code>. Shortcodes that already use <code>columns="2"</code> or <code>"3"</code> keep the Grid.</p>
+					</section>
+
+					<section class="nld-ev-sec">
+						<h2>Event page URL</h2>
+						<p>The address individual event pages live at. Only events with &ldquo;Give this event its own page&rdquo; checked get a page.</p>
+						<p>
+							<code><?php echo esc_html( home_url( '/' ) ); ?></code><input type="text" id="nld_event_slug" name="nld_event_slug" class="regular-text" style="width:160px" value="<?php echo esc_attr( self::event_slug() ); ?>" /><code>/event-name/</code>
+						</p>
+						<p class="description">Changing this changes every event link, so update any menus or links that point to old event pages.</p>
 					</section>
 
 					<section class="nld-ev-sec">
