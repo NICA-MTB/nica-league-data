@@ -2,7 +2,7 @@
 /**
  * Plugin Name: NICA League Data
  * Description: Teams, staff, sponsors and events (with optional event pages, results and photos) managed in the WordPress admin, with CSV export and display shortcodes. Separate from NICA HubSpot Events.
- * Version:     0.6.7
+ * Version:     0.7.0
  * Author:      NICA
  * Requires PHP: 7.4
  */
@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'NLD_VERSION', '0.6.7' );
+define( 'NLD_VERSION', '0.7.0' );
 define( 'NLD_FILE', __FILE__ );
 define( 'NLD_DIR', plugin_dir_path( __FILE__ ) );
 define( 'NLD_URL', plugin_dir_url( __FILE__ ) );

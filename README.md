@@ -36,8 +36,9 @@ Plugins > Add New > Upload, activate. Then League Data > Export & settings > set
 ## Shortcodes
 
 ```
-[league-events]                      upcoming events as cards, with type buttons
-[league-events show="past" type="Race" limit="6" columns="2" filter="no"]
+[league-events]                      upcoming events, in the layout chosen under Events > Event settings
+[league-events layout="timeline"]    one page with its own layout: bars, timeline or grid
+[league-events show="past" type="Race" limit="6" layout="grid" columns="2" filter="no"]
 [event-results]                      Results & Photos page, year dropdown, opens on the latest year
 [event-results default="all"]        opens on All years   (or default="2025")
 [league-teams]                       map with pins + a team list beside it
@@ -47,6 +48,9 @@ Plugins > Add New > Upload, activate. Then League Data > Export & settings > set
 [league-sponsors per_view="4" interval="6"]    interval in seconds, 0 = no auto-rotate
 ```
 
+- **Layouts.** Events > **Event settings** has a layout picker with pictures: **Bars** (full-width dark cards, the default and the best fit for events with many buttons), **Timeline** and **Grid** (classic cards, `columns="2"` or `"3"`). A shortcode can override it with `layout="bars|timeline|grid"`. Shortcodes written before layouts existed that use `columns="2"` or `"3"` keep the Grid. Directors see a one-time notice on the Dashboard and Events screens pointing to the picker.
+- **Colors.** Event settings has three: **Accent** (badges, race labels, timeline dots, outlined buttons), **Button** (the filled button; follows the accent when left alone) and **Dark card** (Bars and the event page header; a deep shade of the league color when left alone). Text colors, white or near-black, are worked out from them. Older, longer color settings still apply until the page is saved once.
+- **Race label.** A title like `Race #1 – Ride With Honor` (also `Round 2: ...`, `Stage 3 - ...`) shows as a small label "Race #1" above the title "Ride With Honor" in Bars and Timeline. Only number-style prefixes are split; other titles are left alone. `add_filter( 'nld_split_title', ... )` changes the rule.
 - `[league-events]` shows upcoming events by default (`show="upcoming|past|all"`), soonest first (past: newest first). `type=` takes the type name; the filter buttons appear when there is more than one type.
 - `[event-results]` lists every published Event that has a results or photo link, newest first. `/results-photos/?event_year=2025` opens that year.
 - A single plain link reads "Results" / "Photos"; several read "Photos – Saturday" or "Photos – 2".

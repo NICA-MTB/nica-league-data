@@ -371,6 +371,15 @@
 			}
 		}
 
+		wrap.addEventListener('change', function (e) {
+			var sel = e.target && e.target.classList && e.target.classList.contains('nld-filter-select') ? e.target : null;
+			if (sel) {
+				activeType = sel.value || '';
+				shownLimit = perPage;
+				refresh();
+			}
+		});
+
 		wrap.addEventListener('click', function (e) {
 			var b = e.target.closest ? e.target.closest('.nld-filter') : null;
 			if (b) {

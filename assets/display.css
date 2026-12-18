@@ -977,7 +977,8 @@ a.nld-btn--outline:not([target])::after {
 /* ---------- Event cards ([league-events]) & Event page ---------- */
 .nld-events-wrap,
 .nld-single,
-.nld-card {
+.nld-card,
+.nld-shortcode-group {
   --nld-ink: #14181f;
   --nld-muted: #5b6472;
   --nld-line: #e3e6eb;
@@ -985,11 +986,15 @@ a.nld-btn--outline:not([target])::after {
   --nld-radius: 12px;
 
   /* Configurable Event Settings (defaults) */
-  --nld-event-title-color: #14181f;
-  --nld-event-location-color: #14181f;
-  --nld-event-date-color: #14181f;
   --nld-event-card-bg: #ffffff;
+  --nld-event-card-text: #14181f;
   --nld-event-card-border: #e3e6eb;
+  --nld-event-card-line: var(--nld-event-btn-outline);
+  --nld-event-card-solid: var(--nld-event-btn-bg);
+  --nld-event-card-solid-text: var(--nld-event-btn-text);
+  --nld-event-title-color: var(--nld-event-card-text);
+  --nld-event-location-color: var(--nld-event-card-text);
+  --nld-event-date-color: var(--nld-event-card-text);
   --nld-event-badge-bg: var(--leaguePrimaryColor, #426da9);
   --nld-event-badge-text: #ffffff;
   --nld-event-btn-bg: var(--leaguePrimaryColor, #426da9);
@@ -1001,37 +1006,55 @@ a.nld-btn--outline:not([target])::after {
 .nld-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  align-items: center;
+  gap: 8px 14px;
   margin: 1.5em 0 0;
 }
-.nld-filters .nld-filter {
+.nld-filters__label {
+  font-size: 0.8em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--nld-muted, #5b6472);
+}
+/* a dropdown, so leagues with many event types do not get a long row of pills */
+.nld-filters .nld-filter-select {
   appearance: none;
-  cursor: pointer;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: auto !important;
+  min-width: 240px;
+  max-width: 100%;
+  min-height: 46px;
   margin: 0;
-  min-height: 40px;
-  padding: 8px 18px;
-  border-radius: 999px;
+  padding: 8px 46px 8px 20px;
   border: 2px solid var(--nld-accent);
-  background: #fff;
-  color: #333 !important;
+  border-radius: 999px;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23333' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 18px center / 14px 9px;
+  color: #14181f !important;
   font: inherit;
   font-weight: 700;
   font-size: 0.9em;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   line-height: 1.2;
+  cursor: pointer;
 }
-.nld-filters .nld-filter:hover {
-  background: rgba(0, 0, 0, 0.06);
+.nld-filters .nld-filter-select:hover {
+  background-color: #f4f6f9;
 }
-.nld-filters .nld-filter[aria-pressed="true"] {
-  background: var(--nld-dark);
-  border-color: var(--nld-dark);
-  color: #fff !important;
-}
-.nld-filters .nld-filter:focus-visible {
+.nld-filters .nld-filter-select:focus-visible {
   outline: 3px solid var(--nld-accent);
   outline-offset: 2px;
+}
+@media (max-width: 560px) {
+  .nld-filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .nld-filters .nld-filter-select {
+    width: 100% !important;
+  }
 }
 .nld-events {
   --nld-cols: 1;
@@ -1075,7 +1098,7 @@ a.nld-btn--outline:not([target])::after {
   padding: 40px !important;
   border-radius: 16px;
   background: var(--nld-event-card-bg);
-  color: var(--nld-ink);
+  color: var(--nld-event-card-text);
   border: 1px solid var(--nld-event-card-border);
 }
 .nld-card--past {
@@ -1099,9 +1122,9 @@ a.nld-btn--outline:not([target])::after {
   justify-content: center;
 }
 .nld-card__sticker img {
-  display: block;
-  max-width: 150px;
-	max-height: 90px;
+  display: block !important;
+  max-width: 130px !important;
+  max-height: 90px;
   width: auto;
   height: auto;
   object-fit: contain;
@@ -1209,47 +1232,6 @@ a.nld-btn--outline:not([target])::after {
 .nld-card a.leaguePrimaryBtn.nld-btn {
   font-size: 0.8em !important;
 }
-/* When the CARD ITSELF is narrow (mobile OR tight 2/3-column grid) */
-@container (max-width: 400px) {
-  .nld-card__body {
-    gap: 12px;
-  }
-
-  .nld-card__row {
-    display: contents; /* unwraps row so sticker & meta become direct children of .nld-card__body */
-  }
-
-  .nld-card__sticker {
-    order: 1;
-    justify-content: center; /* or flex-start if you prefer it left-aligned */
-    background: #f4f6f9;
-    border-bottom: 1px solid var(--nld-event-card-border, #e3e6eb);
-    margin: -40px -40px 12px; /* cancels the card's 40px top/left/right padding */
-    padding: 24px 40px;
-  }
-
-  .nld-card__sticker img {
-    max-width: 150px;
-    max-height: 100px;
-  }
-
-  .nld-card__top {
-    order: 2;
-    flex-direction: column-reverse; /* puts badges above the date */
-    align-items: flex-start;
-    gap: 1em;
-  }
-
-  .nld-card__meta {
-    order: 3;
-  }
-
-  .nld-card__badges {
-    justify-content: flex-start;
-    margin-left: 0;
-    margin-top: 0;
-  }
-}
 .nld-badge--hero {
   margin-bottom: 14px;
   display: inline-block;
@@ -1302,6 +1284,147 @@ a.nld-btn--outline:not([target])::after {
 .nld-single .nld-btn--outline:hover,
 .nld-shortcode-group .nld-btn--outline:hover {
   background: color-mix(in srgb, var(--nld-event-btn-outline) 14%, transparent);
+}
+
+/* ---------- Grid cards: same button system as bars and timeline ---------- */
+.nld-events .nld-card .nld-card__buttons a.nld-btn,
+.nld-events .nld-card .nld-card__buttons span.nld-btn {
+  min-height: 44px;
+  padding: 8px 16px !important;
+  border: 2px solid var(--nld-event-card-line) !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: var(--nld-event-card-line) !important;
+  font-size: 0.8rem !important;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.nld-events .nld-card .nld-card__buttons a.nld-btn:hover {
+  background: color-mix(in srgb, var(--nld-event-card-line) 14%, transparent) !important;
+}
+.nld-events .nld-card .nld-card__buttons a.nld-btn--details {
+  order: -1;
+  background: var(--nld-event-card-solid) !important;
+  border-color: var(--nld-event-card-solid) !important;
+  color: var(--nld-event-card-solid-text) !important;
+}
+.nld-events .nld-card .nld-card__buttons a.nld-btn--details:hover {
+  background: color-mix(in srgb, var(--nld-event-card-solid) 88%, #000) !important;
+}
+/* link not added yet: grey dashed, dimmed, no arrow, not clickable */
+.nld-events .nld-card .nld-card__buttons span.nld-btn.nld-btn--disabled {
+  border: 2px dashed #b8bec8 !important;
+  background: transparent !important;
+  color: color-mix(in srgb, var(--nld-event-card-text) 55%, transparent) !important;
+  font-weight: 600;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+.nld-card__buttons .nld-btn--disabled::after {
+  content: none !important;
+}
+
+/* ---------- Grid cards: layout ----------
+   Colored top edge, small badges, date as a quiet label, title, location, then a divider and the
+   buttons pinned to the bottom so cards in a row line up. The logo sits top-right. */
+.nld-events .nld-card:not(.nld-card--bar):not(.nld-card--tl) {
+  position: relative;
+  padding: 28px 30px 30px !important;
+  border-top: 6px solid var(--nld-accent);
+  gap: 0;
+}
+.nld-events .nld-card:not(.nld-card--bar):not(.nld-card--tl) .nld-card__body {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  gap: 0;
+}
+.nld-events .nld-card:not(.nld-card--bar):not(.nld-card--tl) .nld-card__row {
+  display: block;
+}
+.nld-events .nld-card:not(.nld-card--bar):not(.nld-card--tl) .nld-card__top {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 10px;
+}
+.nld-events .nld-card:not(.nld-card--bar):not(.nld-card--tl) .nld-card__badges {
+  order: -1;
+  justify-content: flex-start;
+  margin-left: 0;
+}
+.nld-events .nld-card:not(.nld-card--bar):not(.nld-card--tl) .nld-card__top .nld-card__date {
+  min-width: 0;
+  flex: none;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 1;
+  color: color-mix(in srgb, var(--nld-event-card-text) 68%, transparent);
+}
+.nld-events .nld-card:not(.nld-card--bar):not(.nld-card--tl) .nld-card__title {
+  margin: 6px 0 10px !important;
+  font-size: clamp(1.4rem, 7cqi, 2rem);
+  line-height: 1.08;
+}
+.nld-events .nld-card:not(.nld-card--bar):not(.nld-card--tl) .nld-card__where {
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 0.95em;
+}
+.nld-events .nld-card:not(.nld-card--bar):not(.nld-card--tl) .nld-card__where svg {
+  margin-top: 2px;
+}
+/* logo: small, top-right, so cards with and without one stay aligned */
+.nld-events .nld-card:not(.nld-card--bar):not(.nld-card--tl) .nld-card__sticker {
+  position: absolute;
+  top: 28px;
+  right: 30px;
+}
+.nld-events .nld-card:not(.nld-card--bar):not(.nld-card--tl) .nld-card__sticker img {
+  max-width: 96px !important;
+  max-height: 72px;
+}
+.nld-events .nld-card:not(.nld-card--bar):not(.nld-card--tl):has(.nld-card__sticker) .nld-card__badges {
+  padding-right: 110px;
+}
+/* buttons: divider above, View Details full width, the rest two per row; wide cards let them size naturally */
+.nld-events .nld-card:not(.nld-card--bar):not(.nld-card--tl) .nld-card__buttons {
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 22px;
+  border-top: 1px solid var(--nld-event-card-border);
+}
+.nld-events .nld-card:not(.nld-card--bar):not(.nld-card--tl) .nld-card__buttons a.nld-btn,
+.nld-events .nld-card:not(.nld-card--bar):not(.nld-card--tl) .nld-card__buttons span.nld-btn {
+  flex: 1 1 calc(50% - 5px);
+  min-width: 0;
+  padding: 8px 12px !important;
+}
+.nld-events .nld-card:not(.nld-card--bar):not(.nld-card--tl) .nld-card__buttons a.nld-btn--details {
+  flex-basis: 100%;
+}
+.nld-events .nld-card:not(.nld-card--bar):not(.nld-card--tl):has(.nld-card__sticker) .nld-card__title {
+  padding-right: 110px;
+}
+/* narrow cards: slightly tighter button text so two fit per row */
+@container (max-width: 420px) {
+  .nld-events .nld-card:not(.nld-card--bar):not(.nld-card--tl) .nld-card__buttons a.nld-btn,
+  .nld-events .nld-card:not(.nld-card--bar):not(.nld-card--tl) .nld-card__buttons span.nld-btn {
+    padding: 8px 6px !important;
+    font-size: 0.72rem !important;
+    letter-spacing: 0.02em;
+  }
+  .nld-card__buttons .nld-btn--outline::after {
+    margin-left: 4px;
+  }
+}
+@container (min-width: 620px) {
+  .nld-events .nld-card:not(.nld-card--bar):not(.nld-card--tl) .nld-card__buttons a.nld-btn,
+  .nld-events .nld-card:not(.nld-card--bar):not(.nld-card--tl) .nld-card__buttons span.nld-btn {
+    flex: 0 0 auto;
+    padding: 8px 16px !important;
+  }
 }
 
 /* ---------- Event page ---------- */
@@ -1556,15 +1679,6 @@ a.nld-btn--outline:not([target])::after {
   text-decoration: underline !important;
   text-underline-offset: 4px;
 }
-.nld-btn--disabled,
-.nld-btn[aria-disabled="true"] {
-  background: #bbb !important;
-  cursor: not-allowed;
-  pointer-events: none;
-  box-shadow: none !important;
-  transform: none !important;
-  opacity: 0.9;
-}
 .nld-shortcode-group {
   display: inline-flex;
   flex-wrap: wrap;
@@ -1607,4 +1721,593 @@ a.nld-btn--outline:not([target])::after {
     var(--leaguePrimaryColor, #ed9b33)
   ) !important;
   transform: translateY(-1px);
+}
+/* ---------- Event timeline ([league-events], default layout) ----------
+   Date on the left, a dot on the rail, then a white card. Uses the same
+   Event Settings variables as the classic card (colors, badges, buttons).
+   Use [league-events layout="grid"] for the old card grid.
+   Page background behind the dots:  .nld-events--tl { --nld-tl-bg: #f7f7f7; } */
+.nld-events--tl {
+  --nld-tl-bg: #fff;
+  --nld-tl-date-w: 140px;
+  --nld-tl-rail: 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: relative;
+  container: nldtl / inline-size;
+}
+.nld-events--tl::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--nld-tl-date-w) + var(--nld-tl-rail) / 2 - 1px);
+  top: 12px;
+  bottom: 0;
+  width: 2px;
+  background: #d3d8e0;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 48px), transparent);
+}
+.nld-events.nld-events--tl .nld-card.nld-card--tl {
+  display: grid;
+  grid-template-columns: var(--nld-tl-date-w) var(--nld-tl-rail) minmax(0, 1fr);
+  align-items: center;
+  gap: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+  container-type: normal;
+}
+.nld-tl__date {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--nld-ink);
+}
+.nld-tl__when {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1;
+}
+.nld-tl__mon {
+  font-size: 0.95rem !important;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--nld-muted);
+}
+.nld-tl__day {
+  font-size: clamp(1.9rem, 4.2vw, 2.75rem) !important;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+}
+.nld-tl__yr {
+  font-size: 0.8rem !important;
+  font-weight: 600;
+  color: var(--nld-muted);
+}
+.nld-tl__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.nld-tl__dist {
+  padding: 4px 10px !important;
+  border-radius: 999px;
+  background: var(--nld-soft);
+  color: var(--nld-ink);
+  font-size: 0.72rem !important;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.2 !important;
+  text-transform: uppercase;
+}
+.nld-tl__dot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+}
+.nld-tl__dot::after {
+  content: "";
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--nld-accent);
+  border: 3px solid var(--nld-tl-bg);
+}
+.nld-tl__panel {
+  box-sizing: border-box !important;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px !important;
+  padding: 40px 30px;
+  border: 1px solid var(--nld-event-card-border);
+  border-radius: 14px;
+  background: var(--nld-event-card-bg);
+  color: var(--nld-event-card-text);
+}
+.nld-tl__logo {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.nld-tl__logo img {
+  display: block !important;
+  width: auto;
+  height: auto;
+  max-width: 96px !important;
+  max-height: 96px;
+  object-fit: contain;
+}
+.nld-tl__main {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.nld-tl__kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 10px;
+}
+.nld-tl__label {
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--nld-event-card-text) 78%, var(--nld-accent));
+}
+.nld-tl__kicker .nld-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--nld-event-badge-bg);
+  color: var(--nld-event-badge-text);
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.nld-tl__title,
+.nld-events .nld-card .nld-tl__title a {
+  color: var(--nld-event-title-color) !important;
+}
+.nld-tl__title {
+  margin: 0 0 8px !important;
+  font-size: clamp(1.4rem, 2.6vw, 2rem) !important;
+  font-weight: 900 !important;
+  line-height: 1.05 !important;
+  text-transform: none;
+  overflow-wrap: anywhere;
+  /* font-family: 'Metric' !important; */
+}
+.nld-tl__title a {
+  text-decoration: none !important;
+}
+.nld-tl__title a:hover {
+  text-decoration: underline !important;
+  text-underline-offset: 5px;
+}
+.nld-tl__actions {
+  flex: none;
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+/* Same button system as the bars: every button is outlined, View Details is the one solid button.
+   (The long selectors are on purpose, to beat the older card-button rules.) */
+.nld-events .nld-card--tl .nld-tl__actions a.nld-btn,
+.nld-events .nld-card--tl .nld-tl__actions span.nld-btn {
+  min-height: 44px;
+  padding: 8px 16px !important;
+  border: 2px solid var(--nld-event-card-line) !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: var(--nld-event-card-line) !important;
+  font-size: 0.8rem !important;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.nld-events .nld-card--tl .nld-tl__actions a.nld-btn:hover {
+  background: color-mix(in srgb, var(--nld-event-card-line) 14%, transparent) !important;
+}
+.nld-events .nld-card--tl .nld-tl__actions a.nld-btn--details {
+  background: var(--nld-event-card-solid) !important;
+  border-color: var(--nld-event-card-solid) !important;
+  color: var(--nld-event-card-solid-text) !important;
+  order: -1;
+}
+.nld-events .nld-card--tl .nld-tl__actions a.nld-btn--details:hover {
+  background: color-mix(in srgb, var(--nld-event-card-solid) 88%, #000) !important;
+}
+/* link not added yet: dashed, dimmed, no arrow, not clickable */
+.nld-events .nld-card--tl .nld-tl__actions span.nld-btn.nld-btn--disabled {
+  border: 2px dashed #b8bec8 !important;
+  background: transparent !important;
+  color: color-mix(in srgb, var(--nld-event-card-text) 55%, transparent) !important;
+  font-weight: 600;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+.nld-tl__actions .nld-btn--disabled::after {
+  content: none !important;
+}
+
+/* 4 or more buttons (or a narrow card): drop them under the location, left-aligned */
+.nld-tl__actions:has(> :nth-child(4)) {
+  flex-basis: 100%;
+  margin-left: 0;
+  justify-content: flex-start;
+}
+@container nldtl (max-width: 900px) {
+  .nld-tl__actions {
+    flex-basis: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+}
+
+/* Phones / narrow columns: rail on the left, date above the card */
+@container nldtl (max-width: 700px) {
+  .nld-events--tl {
+    --nld-tl-rail: 24px;
+    gap: 24px;
+  }
+  .nld-events--tl::before {
+    left: 7px;
+    top: 16px;
+  }
+  .nld-events.nld-events--tl .nld-card.nld-card--tl {
+    grid-template-columns: var(--nld-tl-rail) minmax(0, 1fr);
+    grid-template-areas: "dot date" ". panel";
+    row-gap: 10px;
+    align-items: center;
+  }
+  .nld-tl__date {
+    grid-area: date;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+  }
+  .nld-tl__when {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .nld-tl__mon {
+    font-size: 1.05rem;
+  }
+  .nld-tl__day {
+    font-size: 1.9rem;
+  }
+  .nld-tl__dot {
+    grid-area: dot;
+    justify-content: flex-start;
+  }
+  .nld-tl__panel {
+    grid-area: panel;
+    /* padding: 16px; */
+    gap: 14px !important;
+  }
+  .nld-tl__logo img {
+    max-width: 72px !important;
+    max-height: 72px;
+  }
+  .nld-tl__main {
+    flex-basis: 150px;
+  }
+  .nld-tl__panel {
+    min-width: 0;
+    max-width: 100%;
+    padding: 24px 20px;
+  }
+  /* every button full width, View Details first */
+  .nld-tl__actions {
+    flex: 1 1 100%;
+    width: 100%;
+    gap: 8px;
+    justify-content: flex-start;
+  }
+  .nld-events .nld-card--tl .nld-tl__actions a.nld-btn,
+  .nld-events .nld-card--tl .nld-tl__actions span.nld-btn {
+    flex: 1 1 100%;
+    min-width: 0;
+    padding: 8px 12px !important;
+  }
+  .nld-events .nld-card--tl .nld-tl__actions a.nld-btn--details {
+    order: -1;
+  }
+}
+
+/* [button] shortcode sits outside the event wrappers, so give it the accent too */
+.nld-shortcode-group {
+  --nld-accent: var(--leaguePrimaryColor, #426da9);
+}
+
+/* ---------- Event bars ([league-events layout="bars"], the default) ----------
+   Full-width cards in the dark league shade. Colors come from Events > Event settings:
+     --nld-dark (card), --nld-on-dark (its text), --nld-accent (race label tint).
+   Cards stay readable with any number of buttons: View Details first, the rest beside it. */
+.nld-events--bars {
+  --nld-on-dark: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  container: nldbar / inline-size;
+}
+.nld-events.nld-events--bars .nld-card.nld-card--bar {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 28px;
+  margin: 0 !important;
+  padding: 36px 40px !important;
+  border: 1px solid color-mix(in srgb, var(--nld-on-dark) 14%, transparent);
+  border-radius: 16px;
+  background: var(--nld-dark);
+  color: var(--nld-on-dark) !important;
+  overflow: hidden;
+  container-type: normal;
+}
+.nld-bar__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* the theme colors every div directly, so set the text color on the elements themselves */
+.nld-events .nld-card--bar .nld-bar__body,
+.nld-events .nld-card--bar .nld-bar__meta,
+.nld-events .nld-card--bar .nld-bar__when {
+  color: var(--nld-on-dark) !important;
+}
+.nld-bar__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-bottom: 8px;
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.nld-bar__chip {
+  padding: 4px 10px !important;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--nld-on-dark) 18%, transparent);
+  font-size: 0.7rem !important;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.2 !important;
+  text-transform: uppercase;
+  color: var(--nld-on-dark) !important;
+}
+.nld-bar__label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--nld-on-dark) 70%, var(--nld-accent)) !important;
+}
+.nld-events .nld-card--bar .nld-bar__title,
+.nld-events .nld-card--bar .nld-bar__title a {
+  margin: 2px 0 8px !important;
+  color: var(--nld-on-dark) !important;
+  font-size: clamp(1.8rem, 4.2vw, 2.4rem) !important;
+  font-weight: 900 !important;
+  line-height: 1.05 !important;
+  text-transform: uppercase;
+  text-decoration: none !important;
+  overflow-wrap: anywhere;
+}
+.nld-events .nld-card--bar .nld-bar__title a:hover {
+  text-decoration: underline !important;
+  text-underline-offset: 6px;
+}
+.nld-events .nld-card--bar .nld-bar__where,
+.nld-events .nld-card--bar .nld-bar__where a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--nld-on-dark) !important;
+  font-size: 15px;
+  line-height: 1.35;
+  text-decoration: none !important;
+}
+.nld-bar__where svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  display: block;
+}
+.nld-events .nld-card--bar .nld-bar__where a:hover {
+  text-decoration: underline !important;
+  text-underline-offset: 4px;
+}
+.nld-bar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+/* every button: ghost on the dark card (the selectors are long on purpose, to beat the card-button rules above) */
+.nld-events .nld-card.nld-card--bar .nld-bar__actions a.nld-btn,
+.nld-events .nld-card.nld-card--bar .nld-bar__actions span.nld-btn {
+  min-height: 44px;
+  padding: 8px 18px !important;
+  border: 2px solid color-mix(in srgb, var(--nld-on-dark) 85%, transparent) !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: var(--nld-on-dark) !important;
+  font-size: 0.8rem !important;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  /* width: 100% !important; */
+}
+.nld-events .nld-card.nld-card--bar .nld-bar__actions a.nld-btn:hover {
+  background: color-mix(in srgb, var(--nld-on-dark) 16%, transparent);
+}
+/* View Details: the one solid button, always first */
+.nld-events .nld-card.nld-card--bar .nld-bar__actions a.nld-btn--details {
+  order: -1;
+  background: var(--nld-on-dark) !important;
+  border-color: var(--nld-on-dark) !important;
+  color: var(--nld-dark) !important;
+}
+.nld-events .nld-card.nld-card--bar .nld-bar__actions a.nld-btn--details:hover {
+  background: color-mix(in srgb, var(--nld-on-dark) 88%, transparent);
+}
+/* link not added yet: dashed, dimmed, no arrow, not clickable (selector is longer than the ghost rule above on purpose) */
+.nld-events .nld-card.nld-card--bar .nld-bar__actions span.nld-btn.nld-btn--disabled {
+  border: 2px dashed color-mix(in srgb, var(--nld-on-dark) 35%, transparent) !important;
+  background: transparent !important;
+  color: color-mix(in srgb, var(--nld-on-dark) 55%, transparent) !important;
+  font-weight: 600;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+.nld-bar__actions .nld-btn--disabled::after {
+  content: none !important;
+}
+.nld-bar__share {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 2px solid color-mix(in srgb, var(--nld-on-dark) 55%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--nld-on-dark) !important;
+  cursor: pointer;
+}
+.nld-bar__share svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  stroke: currentColor;
+}
+.nld-bar__share:hover {
+  background: color-mix(in srgb, var(--nld-on-dark) 16%, transparent);
+}
+.nld-bar__share.is-copied {
+  background: var(--nld-on-dark);
+  color: var(--nld-dark);
+}
+.nld-bar__share:focus-visible,
+.nld-bar__actions .nld-btn:focus-visible {
+  outline: 3px solid var(--nld-on-dark);
+  outline-offset: 2px;
+}
+.nld-bar__logo {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.nld-bar__logo img {
+  display: block !important;
+  width: auto;
+  height: auto;
+  max-width: 150px !important;
+  max-height: 150px;
+  object-fit: contain;
+}
+/* no logo: the text simply uses the whole bar */
+@container nldbar (max-width: 700px) {
+  .nld-events--bars {
+    gap: 16px;
+  }
+  .nld-events.nld-events--bars .nld-card.nld-card--bar {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 16px;
+    padding: 24px 20px !important;
+    max-width: 100%;
+  }
+  .nld-bar__logo {
+    justify-content: flex-start;
+  }
+  .nld-bar__logo img {
+    max-width: 84px !important;
+    max-height: 84px;
+  }
+  .nld-bar__body {
+    width: 100%;
+  }
+  .nld-bar__where,
+  .nld-bar__where a {
+    align-items: flex-start !important;
+  }
+  .nld-bar__where svg {
+    margin-top: 2px;
+  }
+  /* buttons: View Details full width, the rest two per row (a leftover one stretches), share stays a small circle */
+  .nld-bar__actions {
+    gap: 8px;
+    margin-top: 20px;
+  }
+  .nld-events.nld-events--bars .nld-card.nld-card--bar .nld-bar__actions a.nld-btn,
+  .nld-events.nld-events--bars .nld-card.nld-card--bar .nld-bar__actions span.nld-btn {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+    padding: 8px 10px !important;
+    font-size: 0.75rem !important;
+    letter-spacing: 0.04em;
+  }
+  .nld-events.nld-events--bars .nld-card.nld-card--bar .nld-bar__actions a.nld-btn--details {
+    flex-basis: 100%;
+  }
+  /* share circle sits in the top-right corner so it never lands alone on a row */
+  .nld-events.nld-events--bars .nld-card.nld-card--bar {
+    position: relative;
+  }
+  .nld-bar__share {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 40px;
+    height: 40px;
+  }
+  .nld-bar__meta {
+    padding-right: 48px;
+  }
+  .nld-bar__logo + .nld-bar__body .nld-bar__meta,
+  .nld-card--bar > .nld-bar__logo ~ .nld-bar__body .nld-bar__meta {
+    padding-right: 0;
+  }
+}
+
+/* any disabled (no link yet) button outside the cards, e.g. the event page and [button]: grey dashed */
+.nld-btn--disabled,
+.nld-btn[aria-disabled="true"] {
+  background: transparent !important;
+  border: 2px dashed #b8bec8 !important;
+  color: var(--nld-muted, #5b6472) !important;
+  opacity: 1;
+  cursor: not-allowed;
+  pointer-events: none;
+  box-shadow: none !important;
+  transform: none !important;
 }

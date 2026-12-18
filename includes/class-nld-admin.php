@@ -17,6 +17,8 @@ final class NLD_Admin {
 	public static function init() {
 		add_action( 'init', array( __CLASS__, 'register_types' ) );
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
+		add_action( 'admin_init', array( __CLASS__, 'dismiss_layout_notice' ) );
+		add_action( 'admin_notices', array( __CLASS__, 'layout_notice' ) );
 		add_filter( 'parent_file', array( __CLASS__, 'parent_file' ) );
 		add_action( 'admin_menu', array( __CLASS__, 'sort_menu' ), 999 );
 		add_action( 'admin_init', array( __CLASS__, 'register_settings' ) );
@@ -497,22 +499,15 @@ public static function save_location_meta( $term_id ) {
 		return $data;
 	}
 
-	/** Event styling field definitions: key => [ label, description, css_var, default_preview ]. */
+	/** The three event colors a director can change: key => [ label, description, default hex ]. */
 	public static function event_styling_fields() {
 		$primary = (string) NLD_Profile::get( 'primary_color' ) ?: '#426da9';
 		return array(
-			'title_color'    => array( 'Card title text', 'Default: Black (#14181f).', '--nld-event-title-color', '#14181f' ),
-			'location_color' => array( 'Card location text', 'Default: Black (#14181f).', '--nld-event-location-color', '#14181f' ),
-			'date_color'     => array( 'Card date text', 'Default: Black (#14181f).', '--nld-event-date-color', '#14181f' ),
-			'card_bg'        => array( 'Card background', 'Default: White (#ffffff).', '--nld-event-card-bg', '#ffffff' ),
-			'card_border'    => array( 'Card outline / border', 'Default: Light grey (#e3e6eb).', '--nld-event-card-border', '#e3e6eb' ),
-			'badge_bg'       => array( 'Badge / label background', 'Default: Primary league color.', '--nld-event-badge-bg', $primary ),
-			'badge_text'     => array( 'Badge / label text', 'Default: White (#ffffff).', '--nld-event-badge-text', '#ffffff' ),
-			'btn_bg'         => array( 'Primary button background', 'Default: Primary league color.', '--nld-event-btn-bg', $primary ),
-			'btn_text'       => array( 'Primary button text', 'Default: White (#ffffff).', '--nld-event-btn-text', '#ffffff' ),
-			'btn_outline'    => array( 'Outline button border & text', 'Default: Primary league color.', '--nld-event-btn-outline', $primary ),
-			'hero_bg'        => array( 'Single event hero background', 'Default: Primary league color (when no hero image is set).', '--nld-event-hero-bg', $primary ),
-			'hero_text'      => array( 'Single event hero text', 'Default: White (#ffffff).', '--nld-event-hero-text', '#ffffff' ),
+			'accent' => array( 'Accent color', 'Badges, race labels, timeline dots and the grid card top edge. Default: your primary league color.', $primary ),
+			'btn_bg' => array( 'Button color', 'All buttons: the filled View Details button and the outlined ones. Default: same as the accent color.', $primary ),
+			'card'   => array( 'Card background', 'Timeline and Grid cards. Default: white. Text and outlines adjust on their own.', '#ffffff' ),
+			'dark'   => array( 'Dark card color', 'Bars cards. Text on top turns white or black on its own. Default: a deep shade of your league color.', NLD_Display::mix_hex( $primary, '#0b1020', 0.42 ) ),
+			'hero'   => array( 'Event page header', 'The colored band at the top of a single event page. Default: same as the dark card color.', NLD_Display::mix_hex( $primary, '#0b1020', 0.42 ) ),
 		);
 	}
 
@@ -537,12 +532,14 @@ public static function save_location_meta( $term_id ) {
 
 	public static function sanitize_event_styling( $input ) {
 		$input   = is_array( $input ) ? $input : array();
-		$fields  = self::event_styling_fields();
 		$palette = NLD_Profile::palette();
 		$tokens  = array( 'primary', 'secondary', 'tertiary' );
 		$out     = array();
 
-		foreach ( array_keys( $fields ) as $key ) {
+		$layout = isset( $input['layout'] ) ? sanitize_key( (string) $input['layout'] ) : '';
+		$out['layout'] = isset( NLD_Display::event_layouts()[ $layout ] ) ? $layout : 'bars';
+
+		foreach ( array_keys( self::event_styling_fields() ) as $key ) {
 			$raw = isset( $input[ $key ] ) ? trim( sanitize_text_field( wp_unslash( (string) $input[ $key ] ) ) ) : '';
 			if ( '' === $raw ) {
 				continue;
@@ -562,42 +559,94 @@ public static function save_location_meta( $term_id ) {
 		return $out;
 	}
 
+	/* ---------------------------------------------------------- "new: layouts" notice */
+
+	public static function dismiss_layout_notice() {
+		if ( empty( $_GET['nld_dismiss_layout'] ) || ! current_user_can( 'edit_posts' ) ) {
+			return;
+		}
+		if ( isset( $_GET['_wpnonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'nld_dismiss_layout' ) ) {
+			update_user_meta( get_current_user_id(), 'nld_layout_notice', '1' );
+		}
+		wp_safe_redirect( remove_query_arg( array( 'nld_dismiss_layout', '_wpnonce' ) ) );
+		exit;
+	}
+
+	/** One-time heads-up on the dashboard and the Events screens, so directors find the layout choice. */
+	public static function layout_notice() {
+		if ( ! current_user_can( 'edit_posts' ) || get_user_meta( get_current_user_id(), 'nld_layout_notice', true ) ) {
+			return;
+		}
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || false !== strpos( (string) $screen->id, 'nld-event-styling' ) ) {
+			return;
+		}
+		$here = 'dashboard' === $screen->id || 'nld_event' === $screen->post_type || false !== strpos( (string) $screen->id, 'nld' );
+		if ( ! $here ) {
+			return;
+		}
+		$go      = menu_page_url( 'nld-event-styling', false );
+		$dismiss = wp_nonce_url( add_query_arg( 'nld_dismiss_layout', '1' ), 'nld_dismiss_layout' );
+		echo '<div class="notice notice-info"><p><strong>New: choose how your events list looks.</strong> Pick <em>Bars</em>, <em>Timeline</em> or <em>Grid</em> and set your colors under <a href="' . esc_url( $go ) . '">Events &rarr; Event settings</a>. '
+			. '<a href="' . esc_url( $go ) . '" class="button button-primary" style="margin-left:8px">Choose a layout</a> '
+			. '<a href="' . esc_url( $dismiss ) . '" style="margin-left:8px">Dismiss</a></p></div>';
+	}
+
 	public static function styling_page() {
 		if ( ! current_user_can( 'edit_posts' ) ) {
 			wp_die( 'You do not have access to this page.' );
 		}
-		$opts    = get_option( 'nld_event_styling', array() );
-		$opts    = is_array( $opts ) ? $opts : array();
+		update_user_meta( get_current_user_id(), 'nld_layout_notice', '1' ); // they found it
+		$o       = NLD_Display::event_options();
+		$vals    = array( 'accent' => $o['accent'], 'btn_bg' => $o['btn'], 'dark' => $o['dark'], 'hero' => $o['hero'], 'card' => $o['card'] );
 		$fields  = self::event_styling_fields();
 		$presets = self::event_color_presets();
+		$layouts = NLD_Display::event_layouts();
+		$primary = (string) NLD_Profile::get( 'primary_color' ) ?: '#426da9';
 
-		// Build initial inline CSS vars for the live preview.
-		$preview_vars = array();
-		foreach ( $fields as $key => list( $label, $desc, $css_var, $fallback ) ) {
-			$saved   = isset( $opts[ $key ] ) ? (string) $opts[ $key ] : '';
-			$preview = NLD_Display::resolve_color_token( $saved );
-			if ( '' !== $preview ) {
-				$preview_vars[] = $css_var . ':' . $preview;
-			}
-		}
-		$preview_style = implode( ';', $preview_vars );
+		$thumbs = array(
+			'bars'     => '<svg viewBox="0 0 120 80" aria-hidden="true"><rect x="4" y="5" width="112" height="22" rx="4" fill="#3c434a"/><rect x="10" y="11" width="44" height="4" rx="2" fill="#fff"/><rect x="10" y="18" width="70" height="3" rx="1.5" fill="#fff" opacity=".6"/><rect x="4" y="30" width="112" height="22" rx="4" fill="#3c434a"/><rect x="10" y="36" width="36" height="4" rx="2" fill="#fff"/><rect x="10" y="43" width="60" height="3" rx="1.5" fill="#fff" opacity=".6"/><rect x="4" y="55" width="112" height="22" rx="4" fill="#3c434a"/><rect x="10" y="61" width="50" height="4" rx="2" fill="#fff"/><rect x="10" y="68" width="64" height="3" rx="1.5" fill="#fff" opacity=".6"/></svg>',
+			'timeline' => '<svg viewBox="0 0 120 80" aria-hidden="true"><line x1="30" y1="6" x2="30" y2="76" stroke="#c3c4c7" stroke-width="2"/><circle cx="30" cy="16" r="4" fill="#3c434a"/><circle cx="30" cy="40" r="4" fill="#3c434a"/><circle cx="30" cy="64" r="4" fill="#3c434a"/><rect x="6" y="11" width="16" height="6" rx="2" fill="#8c8f94"/><rect x="6" y="35" width="16" height="6" rx="2" fill="#8c8f94"/><rect x="6" y="59" width="16" height="6" rx="2" fill="#8c8f94"/><rect x="40" y="6" width="76" height="20" rx="4" fill="#fff" stroke="#c3c4c7"/><rect x="40" y="30" width="76" height="20" rx="4" fill="#fff" stroke="#c3c4c7"/><rect x="40" y="54" width="76" height="20" rx="4" fill="#fff" stroke="#c3c4c7"/></svg>',
+			'grid'     => '<svg viewBox="0 0 120 80" aria-hidden="true"><rect x="4" y="5" width="54" height="34" rx="4" fill="#fff" stroke="#c3c4c7"/><rect x="62" y="5" width="54" height="34" rx="4" fill="#fff" stroke="#c3c4c7"/><rect x="4" y="43" width="54" height="34" rx="4" fill="#fff" stroke="#c3c4c7"/><rect x="62" y="43" width="54" height="34" rx="4" fill="#fff" stroke="#c3c4c7"/><rect x="10" y="12" width="28" height="4" rx="2" fill="#8c8f94"/><rect x="68" y="12" width="28" height="4" rx="2" fill="#8c8f94"/><rect x="10" y="50" width="28" height="4" rx="2" fill="#8c8f94"/><rect x="68" y="50" width="28" height="4" rx="2" fill="#8c8f94"/></svg>',
+		);
 		?>
 		<div class="wrap">
 			<h1>Event settings</h1>
-			<p>Customize colors for <code>[league-events]</code> cards, <code>[button]</code> shortcodes, and single event pages. Leave any field on <strong>Default</strong> to keep the standard look.</p>
+			<p>Choose how <code>[league-events]</code> looks, then set your colors. Everything else (text colors, borders) is worked out for you.</p>
 
 			<div class="nld-ev-layout">
 				<form method="post" action="options.php" class="nld-ev-form">
 					<?php settings_fields( 'nld_event_styling' ); ?>
-					<div class="nld-ev-grid">
+
+					<section class="nld-ev-sec">
+						<h2>Layout</h2>
+						<p>Applies to every events list on this site.</p>
+						<fieldset class="nld-ev-lays">
+							<legend class="screen-reader-text">Event layout</legend>
+							<?php foreach ( $layouts as $key => list( $name, $desc ) ) : ?>
+								<label class="nld-ev-lay">
+									<input type="radio" name="nld_event_styling[layout]" value="<?php echo esc_attr( $key ); ?>"<?php checked( $o['layout'], $key ); ?> />
+									<span class="nld-ev-lay__thumb"><?php echo $thumbs[ $key ]; // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+									<strong><?php echo esc_html( $name ); ?><?php echo 'bars' === $key ? ' <em class="nld-ev-lay__tag">Recommended</em>' : ''; // phpcs:ignore WordPress.Security.EscapeOutput ?></strong>
+									<small><?php echo esc_html( $desc ); ?></small>
+								</label>
+							<?php endforeach; ?>
+						</fieldset>
+						<p class="nld-ev-tip"><strong>Need a different layout on one page?</strong> Add it to the shortcode: <code>[league-events layout="bars"]</code>, <code>[league-events layout="timeline"]</code> or <code>[league-events layout="grid" columns="2"]</code>. Shortcodes that already use <code>columns="2"</code> or <code>"3"</code> keep the Grid.</p>
+					</section>
+
+					<section class="nld-ev-sec">
+						<h2>Colors</h2>
+						<p>Leave a color on <strong>Default</strong> to use your league colors.</p>
+						<div class="nld-ev-colors">
 						<?php
-						foreach ( $fields as $key => list( $label, $desc, $css_var, $fallback ) ) :
-							$val     = isset( $opts[ $key ] ) ? (string) $opts[ $key ] : '';
-							$hex_val = preg_match( '/^#[0-9a-fA-F]{3,6}$/', $val ) ? $val : $fallback;
+						foreach ( $fields as $key => list( $label, $desc, $fallback ) ) :
+							$val     = (string) ( $vals[ $key ] ?? '' );
+							$hex_val = NLD_Display::token_to_hex( $val ) ?: $fallback;
 							?>
 							<div class="nld-ev-card">
 								<label class="nld-ev-card__label" for="nld-ev-val-<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></label>
-								<div class="nld-ev-control" data-key="<?php echo esc_attr( $key ); ?>" data-var="<?php echo esc_attr( $css_var ); ?>" data-default="<?php echo esc_attr( $fallback ); ?>">
+								<div class="nld-ev-control" data-key="<?php echo esc_attr( $key ); ?>" data-default="<?php echo esc_attr( $fallback ); ?>">
 									<input type="hidden" class="nld-ev-value" id="nld-ev-val-<?php echo esc_attr( $key ); ?>" name="nld_event_styling[<?php echo esc_attr( $key ); ?>]" value="<?php echo esc_attr( $val ); ?>" />
 
 									<div class="nld-ev-swatches" role="group" aria-label="<?php echo esc_attr( $label ); ?> presets">
@@ -625,7 +674,8 @@ public static function save_location_meta( $term_id ) {
 								<p class="description"><?php echo esc_html( $desc ); ?></p>
 							</div>
 						<?php endforeach; ?>
-					</div>
+						</div>
+					</section>
 
 					<p class="submit" style="display:flex;gap:10px;align-items:center;">
 						<?php submit_button( 'Save event settings', 'primary', 'submit', false ); ?>
@@ -636,37 +686,16 @@ public static function save_location_meta( $term_id ) {
 				<aside class="nld-ev-preview-col" aria-label="Live preview">
 					<div class="nld-ev-preview-sticky">
 						<h2 style="margin-top:0;">Live preview</h2>
-						<div id="nld-ev-preview" class="nld-events-wrap nld-single" style="<?php echo esc_attr( $preview_style ); ?>">
+						<style id="nld-ev-preview-css">#nld-ev-preview,#nld-ev-preview .nld-card{<?php echo wp_strip_all_tags( NLD_Display::event_theme_vars( $o ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>}</style>
+						<div id="nld-ev-preview" class="nld-events-wrap nld-single" data-primary="<?php echo esc_attr( $primary ); ?>">
 							<div class="nld-hero" style="--nld-header-offset:16px;border-radius:12px;overflow:hidden;margin-bottom:20px;">
-								<div class="nld-hero__inner" style="padding:24px 22px;">
+								<div class="nld-hero__inner" style="padding:20px 22px;">
 									<span class="nld-badge nld-badge--hero">Race</span>
-									<div class="nld-hero__title" style="font-size:1.6rem;margin-bottom:6px;">Single Event Page Hero</div>
+									<div class="nld-hero__title" style="font-size:1.4rem;margin-bottom:6px;">Single event page header</div>
 									<div class="nld-hero__meta" style="font-size:0.95rem;">August 15 · Trailhead Park</div>
 								</div>
 							</div>
-
-							<div class="nld-events" style="--nld-cols:1;margin:0;">
-								<article class="nld-card" style="padding:28px !important;">
-									<div class="nld-card__body">
-										<div class="nld-card__top">
-											<div class="nld-card__date">AUGUST 15</div>
-											<div class="nld-card__badges">
-												<span class="nld-badge">Race</span>
-												<span class="nld-badge nld-badge--distance">12 days</span>
-											</div>
-										</div>
-										<h3 class="nld-card__title" style="font-size:1.65rem;">Sample Event Card</h3>
-										<div class="nld-card__where">
-											<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-5.35 7-11a7 7 0 1 0-14 0c0 5.65 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
-											<span>Trailhead Park, Atlanta GA</span>
-										</div>
-									</div>
-									<div class="nld-card__buttons">
-										<a href="#" class="leaguePrimaryBtn nld-btn" onclick="return false;">Register</a>
-										<a href="#" class="nld-btn nld-btn--outline" onclick="return false;">View Details</a>
-									</div>
-								</article>
-							</div>
+							<?php echo NLD_Display::sample_markup(); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 						</div>
 					</div>
 				</aside>
@@ -697,10 +726,25 @@ public static function save_location_meta( $term_id ) {
 			wp_enqueue_script( 'wp-color-picker' );
 
 			$css = '
-				.nld-ev-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:24px;align-items:start;margin-top:16px}
+				.nld-ev-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(340px,1fr);gap:24px;align-items:start;margin-top:16px}
 				@media(max-width:1180px){.nld-ev-layout{grid-template-columns:1fr}}
-				.nld-ev-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-				@media(max-width:782px){.nld-ev-grid{grid-template-columns:1fr}}
+				.nld-ev-sec{background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:16px 18px;margin-bottom:16px}
+				.nld-ev-sec h2{margin:0 0 4px;font-size:15px}
+				.nld-ev-sec>p{margin:0 0 12px;color:#50575e}
+				.nld-ev-lays{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border:0;padding:0;margin:0}
+				@media(max-width:782px){.nld-ev-lays{grid-template-columns:1fr}}
+				.nld-ev-lay{position:relative;display:flex;flex-direction:column;gap:6px;border:2px solid #dcdcde;border-radius:10px;padding:10px;cursor:pointer;background:#fff}
+				.nld-ev-lay input{position:absolute;opacity:0;pointer-events:none}
+				.nld-ev-lay:hover{border-color:#8c8f94}
+				.nld-ev-lay:has(input:checked){border-color:#2271b1;box-shadow:0 0 0 1px #2271b1}
+				.nld-ev-lay:has(input:focus-visible){outline:2px solid #2271b1;outline-offset:2px}
+				.nld-ev-lay__thumb{display:block;background:#f6f7f7;border-radius:6px;padding:6px}
+				.nld-ev-lay__thumb svg{display:block;width:100%;height:auto}
+				.nld-ev-lay strong{font-size:14px}
+				.nld-ev-lay small{color:#50575e;font-size:12px;line-height:1.4}
+				.nld-ev-lay__tag{font-style:normal;font-size:10px;font-weight:600;background:#2271b1;color:#fff;border-radius:999px;padding:2px 7px;margin-left:4px;vertical-align:1px}
+				.nld-ev-sec .nld-ev-tip{margin:12px 0 0;padding:10px 12px;background:#f6f7f7;border-radius:6px;font-size:12px;line-height:1.5}
+				.nld-ev-colors{display:grid;gap:12px}
 				.nld-ev-card{background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:14px 16px}
 				.nld-ev-card__label{display:block;font-weight:600;font-size:13px;color:#1d2327;margin-bottom:8px}
 				.nld-ev-preview-sticky{position:sticky;top:46px;background:#f6f7f7;border:1px solid #dcdcde;border-radius:10px;padding:18px}
@@ -714,124 +758,109 @@ public static function save_location_meta( $term_id ) {
 				.nld-ev-custom .wp-picker-container{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}
 				.nld-ev-active-label{font-size:11px;color:#50575e}
 				.nld-ev-card .description{margin:8px 0 0;font-size:11px}
+				#nld-ev-preview .nld-events{pointer-events:none}
 			';
 			wp_add_inline_style( 'nld-admin', $css );
 $js = <<<'JS'
 jQuery(function($){
-	var $preview = $('#nld-ev-preview');
-	var tokenNames = {
-		'': 'Default',
-		'primary': 'League Primary',
-		'secondary': 'League Secondary',
-		'tertiary': 'League Tertiary'
-	};
+	var $pv = $('#nld-ev-preview'), $style = $('#nld-ev-preview-css');
+	var primary = String($pv.data('primary') || '#426da9');
+	var cur = {accent: '', btn_bg: '', dark: '', hero: '', card: ''};   // hex of what is picked, '' = default
+	var syncing = false;
 
-	function applyPreview($ctrl, rawVal, hexForPicker) {
-		var cssVar = $ctrl.data('var');
-		var defHex = $ctrl.data('default');
-		var effective = rawVal === '' ? '' : (hexForPicker || defHex);
-		if (!$preview.length || !cssVar) {
-			return;
+	function rgb(h){ h = h.replace('#',''); if (h.length === 3) { h = h.replace(/(.)/g, '$1$1'); } return [0,2,4].map(function(i){ return parseInt(h.substr(i,2),16); }); }
+	function lum(h){ var c = rgb(h).map(function(v){ v /= 255; return v <= 0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); }); return 0.2126*c[0] + 0.7152*c[1] + 0.0722*c[2]; }
+	function textOn(h){ var l = lum(h); return (1.05/(l+0.05)) >= ((l+0.05)/0.059) ? '#ffffff' : '#14181f'; }
+
+	function ratio(a, b){ var la = lum(a), lb = lum(b); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05); }
+	function mix(a, b, t){ var x = rgb(a), y = rgb(b); return '#' + [0,1,2].map(function(i){ var v = Math.round(x[i]*t + y[i]*(1-t)); return ('0'+v.toString(16)).slice(-2); }).join(''); }
+
+	// Same rules as NLD_Display::event_theme_vars() in PHP.
+	function render(){
+		var acc = cur.accent, btn = cur.btn_bg || acc, d = '';
+		var accHex = acc || primary, btnHex = cur.btn_bg || accHex;
+		if (acc) { d += '--nld-accent:'+acc+';--nld-event-badge-bg:'+acc+';'; }
+		d += '--nld-event-badge-text:'+textOn(accHex)+';';
+		if (btn) { d += '--nld-event-btn-bg:'+btn+';--nld-event-btn-outline:'+btn+';'; }
+		d += '--nld-event-btn-text:'+textOn(btnHex)+';';
+		if (cur.dark) {
+			d += '--nld-dark:'+cur.dark+';--nld-on-dark:'+textOn(cur.dark)+';';
 		}
-		if (rawVal === '') {
-			$preview[0].style.removeProperty(cssVar);
+		if (cur.card) {
+			var ct = textOn(cur.card), line = (btnHex && ratio(btnHex, cur.card) >= 3) ? btnHex : ct;
+			d += '--nld-event-card-bg:'+cur.card+';--nld-event-card-text:'+ct+';--nld-event-card-border:'+mix(ct, cur.card, 0.16)+';--nld-event-card-line:'+line+';';
+			if (btnHex && ratio(btnHex, cur.card) >= 3) { d += '--nld-event-card-solid:'+btnHex+';--nld-event-card-solid-text:'+textOn(btnHex)+';'; }
+			else { d += '--nld-event-card-solid:'+ct+';--nld-event-card-solid-text:'+cur.card+';'; }
+		}
+		if (cur.hero) {
+			d += '--nld-event-hero-bg:'+cur.hero+';--nld-event-hero-text:'+textOn(cur.hero)+';';
+		} else if (cur.dark) {
+			d += '--nld-event-hero-bg:'+cur.dark+';--nld-event-hero-text:'+textOn(cur.dark)+';';
+		} else if (acc) {
+			d += '--nld-event-hero-bg:'+acc+';--nld-event-hero-text:'+textOn(acc)+';';
 		} else {
-			$preview[0].style.setProperty(cssVar, effective);
+			d += '--nld-event-hero-text:'+textOn(primary)+';';
 		}
-
-		var targets = {
-			'--nld-event-title-color': ['#nld-ev-preview .nld-card__title, #nld-ev-preview .nld-card__title a', 'color'],
-			'--nld-event-location-color': ['#nld-ev-preview .nld-card__where, #nld-ev-preview .nld-card__where a', 'color'],
-			'--nld-event-date-color': ['#nld-ev-preview .nld-card__date', 'color'],
-			'--nld-event-card-bg': ['#nld-ev-preview .nld-card', 'background-color'],
-			'--nld-event-card-border': ['#nld-ev-preview .nld-card', 'border-color'],
-			'--nld-event-badge-bg': ['#nld-ev-preview .nld-card__badges .nld-badge', 'background-color'],
-			'--nld-event-badge-text': ['#nld-ev-preview .nld-card__badges .nld-badge', 'color'],
-			'--nld-event-btn-bg': ['#nld-ev-preview a.leaguePrimaryBtn.nld-btn', 'background-color'],
-			'--nld-event-btn-text': ['#nld-ev-preview a.leaguePrimaryBtn.nld-btn', 'color'],
-			'--nld-event-btn-outline': ['#nld-ev-preview .nld-btn--outline', 'border-color'],
-			'--nld-event-hero-bg': ['#nld-ev-preview .nld-hero', 'background-color'],
-			'--nld-event-hero-text': ['#nld-ev-preview .nld-hero, #nld-ev-preview .nld-hero__title, #nld-ev-preview .nld-hero__meta', 'color']
-		};
-
-		if (targets[cssVar]) {
-			var $el = $(targets[cssVar][0]);
-			var prop = targets[cssVar][1];
-			if (effective === '') {
-				$el.css(prop, '');
-			} else {
-				$el.css(prop, effective);
-			}
-		}
+		$style.text('#nld-ev-preview,#nld-ev-preview .nld-card{'+d+'}');
 	}
 
-	function syncControl($ctrl, rawVal, hexForPicker, labelText) {
+	function syncControl($ctrl, rawVal, hex, labelText){
 		$ctrl.find('.nld-ev-value').val(rawVal);
-		$ctrl.find('.nld-ev-swatch').removeClass('is-selected');
-		$ctrl.find('.nld-ev-swatch').each(function(){
-			if (String($(this).data('token')) === String(rawVal)) {
-				$(this).addClass('is-selected');
-			}
-		});
+		$ctrl.find('.nld-ev-swatch').removeClass('is-selected').filter(function(){
+			return String($(this).data('token')) === String(rawVal);
+		}).addClass('is-selected');
 		$ctrl.find('.nld-ev-active-label').text(labelText || rawVal || 'Default');
-		applyPreview($ctrl, rawVal, hexForPicker);
+		cur[$ctrl.data('key')] = rawVal === '' ? '' : hex;
+		render();
 	}
 
 	$('.nld-ev-control').each(function(){
-		var $ctrl = $(this);
-		var $input = $ctrl.find('.nld-ev-color');
-		var syncing = false;
+		var $ctrl = $(this), $input = $ctrl.find('.nld-ev-color');
 		var initVal = String($ctrl.find('.nld-ev-value').val() || '');
-		var $initBtn = $ctrl.find('.nld-ev-swatch').filter(function(){
-			return String($(this).data('token')) === initVal;
-		});
-		var initHex = $initBtn.length ? String($initBtn.data('color')) : (initVal || $ctrl.data('default'));
-		var initLabel = $initBtn.length ? ($initBtn.attr('title') || tokenNames[initVal] || initVal) : (initVal || 'Default');
-
-		$ctrl.find('.nld-ev-active-label').text(initLabel);
-		applyPreview($ctrl, initVal, initHex);
+		var $b = $ctrl.find('.nld-ev-swatch').filter(function(){ return String($(this).data('token')) === initVal; });
+		var initHex = initVal === '' ? '' : ($b.length ? String($b.data('color')) : initVal);
+		cur[$ctrl.data('key')] = initHex;
+		$ctrl.find('.nld-ev-active-label').text(initVal === '' ? 'Default' : ($b.length ? ($b.attr('title') || initVal) : 'Custom (' + initVal + ')'));
 
 		$input.wpColorPicker({
-			change: function(event, ui) {
-				if (syncing) {
-					return;
-				}
+			change: function(e, ui){
+				if (syncing) { return; }
 				var hex = ui && ui.color ? ui.color.toString() : $input.val();
 				syncControl($ctrl, hex, hex, 'Custom (' + hex + ')');
 			},
-			clear: function() {
-				if (syncing) {
-					return;
-				}
-				syncControl($ctrl, '', $ctrl.data('default'), 'Default');
+			clear: function(){
+				if (syncing) { return; }
+				syncControl($ctrl, '', '', 'Default');
 			}
 		});
-
 		$ctrl.on('click', '.nld-ev-swatch', function(){
-			var $btn = $(this);
-			var token = String($btn.data('token'));
-			var hex = String($btn.data('color'));
-			var title = token === '' ? 'Default' : ($btn.attr('title') || token);
-			syncing = true;
-			$input.wpColorPicker('color', hex);
-			syncing = false;
-			syncControl($ctrl, token, hex, title);
+			var $s = $(this), token = String($s.data('token')), hex = String($s.data('color'));
+			syncing = true; $input.wpColorPicker('color', hex); syncing = false;
+			syncControl($ctrl, token, hex, token === '' ? 'Default' : ($s.attr('title') || token));
 		});
 	});
+
+	function showLayout(){
+		var v = $('input[name="nld_event_styling[layout]"]:checked').val() || 'bars';
+		$pv.find('.nld-ev-sample').each(function(){ this.hidden = ($(this).data('layout') !== v); });
+	}
+	$('input[name="nld_event_styling[layout]"]').on('change', showLayout);
 
 	$('#nld-ev-reset-all').on('click', function(){
+		$('input[name="nld_event_styling[layout]"][value="bars"]').prop('checked', true);
+		showLayout();
 		$('.nld-ev-control').each(function(){
 			var $ctrl = $(this);
-			var defHex = $ctrl.data('default');
-			syncing = true;
-			$ctrl.find('.nld-ev-color').wpColorPicker('color', defHex);
-			syncing = false;
-			syncControl($ctrl, '', defHex, 'Default');
+			syncing = true; $ctrl.find('.nld-ev-color').wpColorPicker('color', $ctrl.data('default')); syncing = false;
+			syncControl($ctrl, '', '', 'Default');
 		});
 	});
+
+	showLayout();
+	render();
 });
 JS;
-			
+
 			wp_add_inline_script( 'wp-color-picker', $js );
 		}
 	}
