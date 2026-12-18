@@ -80,6 +80,9 @@ while ( have_posts() ) :
 				<?php if ( '' !== $where && '' !== $loc['venue'] && '' !== $loc['address'] ) : ?>
 					<div class="nld-hero__address"><?php echo esc_html( $loc['address'] ); ?></div>
 				<?php endif; ?>
+				<?php if ( '' !== $buttons ) : ?>
+					<div class="nld-hero__actions"><?php echo $buttons; // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
+				<?php endif; ?>
 			</div>
 
 			<?php if ( '' !== $sticker_url ) : ?>
@@ -98,10 +101,6 @@ while ( have_posts() ) :
 		</div>
 
 		<div class="nld-single__wrap">
-			<?php if ( '' !== $buttons ) : ?>
-				<div class="nld-actions"><?php echo $buttons; // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
-			<?php endif; ?>
-
 			<div class="nld-single__grid">
 				<div class="nld-single__main">
 					<?php if ( $has_desc ) : ?>

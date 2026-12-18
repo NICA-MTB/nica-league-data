@@ -1465,11 +1465,11 @@ a.nld-btn--outline:not([target])::after {
 .nld-hero__sticker {
   position: absolute;
   z-index: 3;
-  right: max(20px, calc((100% - 1100px) / 2 + 20px)) !important;
-  bottom: -56px !important;
+  right: max(20px, calc((100% - 1100px) / 2 + 20px));
+  bottom: -56px;
   box-sizing: border-box;
-  padding: 10px !important;
-  border-radius: 18px !important;
+  padding: 8px;
+  border-radius: 18px;
   background: #fff;
   box-shadow: 0 8px 24px rgba(10, 12, 16, 0.28);
 }
@@ -1477,8 +1477,8 @@ a.nld-btn--outline:not([target])::after {
   display: block;
   width: auto;
   height: auto;
-  max-width: 150px;
-  max-height: 150px;
+  max-width: 132px;
+  max-height: 132px;
   object-fit: contain;
   border-radius: 10px;
 }
@@ -1491,10 +1491,10 @@ a.nld-btn--outline:not([target])::after {
     padding-bottom: 64px;
   }
   .nld-hero__sticker {
-    right: 20px !important;
-    bottom: -36px !important;
-    padding: 6px !important;
-    border-radius: 14px !important;
+    right: 20px;
+    bottom: -36px;
+    padding: 6px;
+    border-radius: 14px;
   }
   .nld-hero__sticker img {
     max-width: 92px;
@@ -2325,5 +2325,82 @@ a.nld-btn--outline:not([target])::after {
 @media (max-width: 767px) {
   .nld-hero--has-sticker + .nld-breadcrumbs-bar .nld-breadcrumbs {
     padding-right: 130px;
+  }
+}
+
+
+/* ---------- Event page header: gradient when there is no photo ----------
+   Built from the header color (Event settings), so it keeps the league's undertone:
+   a deeper shade top-left, the color itself in the middle, a soft lighter glow top-right. */
+.nld-hero:not(.nld-hero--image) {
+  background: var(--nld-event-hero-bg);
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .nld-hero:not(.nld-hero--image) {
+    background:
+      radial-gradient(90% 130% at 100% 0%, color-mix(in srgb, var(--nld-event-hero-bg) 82%, #fff) 0%, transparent 60%),
+      linear-gradient(125deg, color-mix(in srgb, var(--nld-event-hero-bg) 72%, #000) 0%, var(--nld-event-hero-bg) 58%, color-mix(in srgb, var(--nld-event-hero-bg) 90%, #fff) 100%);
+  }
+}
+
+/* ---------- Event page buttons live in the header, under the location ---------- */
+.nld-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+.nld-hero .nld-hero__actions a.nld-btn,
+.nld-hero .nld-hero__actions span.nld-btn {
+  min-height: 44px;
+  padding: 8px 18px !important;
+  border: 2px solid color-mix(in srgb, var(--nld-event-hero-text) 80%, transparent) !important;
+  border-radius: 10px !important;
+  background: color-mix(in srgb, var(--nld-event-hero-text) 8%, transparent) !important;
+  color: var(--nld-event-hero-text) !important;
+  font-size: 0.8rem !important;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.nld-hero--image .nld-hero__actions a.nld-btn {
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.nld-hero .nld-hero__actions a.nld-btn:hover {
+  background: color-mix(in srgb, var(--nld-event-hero-text) 18%, transparent) !important;
+}
+/* the main action (Register) is the one solid button */
+.nld-hero .nld-hero__actions a.leaguePrimaryBtn.nld-btn:not(.nld-btn--outline) {
+  background: var(--nld-event-hero-text) !important;
+  border-color: var(--nld-event-hero-text) !important;
+  color: var(--nld-event-hero-bg) !important;
+}
+.nld-hero .nld-hero__actions span.nld-btn.nld-btn--disabled {
+  border: 2px dashed color-mix(in srgb, var(--nld-event-hero-text) 45%, transparent) !important;
+  background: transparent !important;
+  color: color-mix(in srgb, var(--nld-event-hero-text) 65%, transparent) !important;
+  font-weight: 600;
+  pointer-events: none;
+}
+.nld-hero .nld-hero__actions .nld-btn--disabled::after {
+  content: none !important;
+}
+@media (max-width: 767px) {
+  .nld-hero__actions {
+    gap: 8px;
+  }
+  .nld-hero .nld-hero__actions a.nld-btn,
+  .nld-hero .nld-hero__actions span.nld-btn {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+    padding: 8px 10px !important;
+    font-size: 0.75rem !important;
+  }
+}
+
+/* Keep the overlapping logo tile clear of the header buttons on phones */
+@media (max-width: 767px) {
+  .nld-hero--has-sticker .nld-hero__inner:has(.nld-hero__actions) {
+    padding-bottom: 96px;
   }
 }
