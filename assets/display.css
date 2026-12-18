@@ -1458,58 +1458,47 @@ a.nld-btn--outline:not([target])::after {
   margin: 0 auto;
   padding: calc(var(--nld-header-offset) + 24px) 20px clamp(48px, 8vw, 90px);
 }
-.nld-hero--has-sticker {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  max-width: 100%;
-}
 .nld-hero--has-sticker .nld-hero__inner {
-  flex: 1 1 auto;
-  max-width: 760px;
-  margin-left: max(20px, calc((100% - 1100px) / 2 + 20px));
-  margin-right: 0;
-  padding-left: 0;
-  padding-right: 0;
+  padding-right: 190px;
 }
+/* the logo: a white tile that straddles the bottom edge of the header (half on it, half below) */
 .nld-hero__sticker {
-  flex: 0 0 auto;
-  position: relative;
-  z-index: 2;
-  margin-right: max(20px, calc((100% - 1100px) / 2 + 20px));
+  position: absolute;
+  z-index: 3;
+  right: max(20px, calc((100% - 1100px) / 2 + 20px)) !important;
+  bottom: -56px !important;
+  box-sizing: border-box;
+  padding: 10px !important;
+  border-radius: 18px !important;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(10, 12, 16, 0.28);
 }
 .nld-hero__sticker img {
-  max-width: 190px;
-  max-height: 190px;
+  display: block;
   width: auto;
   height: auto;
-  display: block;
+  max-width: 150px;
+  max-height: 150px;
   object-fit: contain;
+  border-radius: 10px;
 }
 @media (max-width: 767px) {
   .nld-hero {
     --nld-header-offset: 110px;
   }
-  .nld-hero--has-sticker {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
-    padding-bottom: 36px;
-  }
   .nld-hero--has-sticker .nld-hero__inner {
-    margin-left: 0;
-    padding-left: 20px;
     padding-right: 20px;
-    padding-bottom: 12px;
+    padding-bottom: 64px;
   }
   .nld-hero__sticker {
-    margin-left: 20px;
-    margin-right: 20px;
+    right: 20px !important;
+    bottom: -36px !important;
+    padding: 6px !important;
+    border-radius: 14px !important;
   }
   .nld-hero__sticker img {
-    max-width: 130px;
-    max-height: 130px;
+    max-width: 92px;
+    max-height: 92px;
   }
 }
 .nld-hero__title {
@@ -1531,6 +1520,23 @@ a.nld-btn--outline:not([target])::after {
 .nld-hero__address {
   margin: 0 0 0 26px;
   color: color-mix(in srgb, var(--nld-event-hero-text) 82%, transparent);
+}
+
+/* ---------- Event page without a description yet: the map fills the main column ---------- */
+.nld-single--nodesc .nld-placeholder-box {
+  margin: 0 0 16px;
+  padding: 14px 18px;
+  background: var(--nld-soft);
+  border: 1px dashed #c9cfd9;
+  border-radius: var(--nld-radius);
+}
+.nld-single--nodesc .nld-placeholder-text {
+  margin: 0;
+  font-size: 0.95em;
+  color: var(--nld-muted);
+}
+.nld-single--nodesc .nld-single__main .nld-map iframe {
+  height: 380px;
 }
 
 /* ---------- Breadcrumbs Bar ---------- */
@@ -2310,4 +2316,14 @@ a.nld-btn--outline:not([target])::after {
   pointer-events: none;
   box-shadow: none !important;
   transform: none !important;
+}
+
+/* keep breadcrumbs clear of the overlapping logo */
+.nld-hero--has-sticker + .nld-breadcrumbs-bar .nld-breadcrumbs {
+  padding-right: 170px;
+}
+@media (max-width: 767px) {
+  .nld-hero--has-sticker + .nld-breadcrumbs-bar .nld-breadcrumbs {
+    padding-right: 130px;
+  }
 }

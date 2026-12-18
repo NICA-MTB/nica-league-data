@@ -35,6 +35,8 @@ while ( have_posts() ) :
 		$sticker_url = (string) $e['sticker'];
 	}
 
+	$has_desc = '' !== $content;
+
 	$city_state_parts = array_filter(
 		array(
 			isset( $loc['city'] ) ? trim( (string) $loc['city'] ) : '',
@@ -46,7 +48,25 @@ while ( have_posts() ) :
 		$venue_city_state = (string) $loc['address'];
 	}
 	?>
-	<main class="nld-single">
+	<?php
+	// The map block, built once: it sits in the sidebar when there is a description, and fills the main column when there is not.
+	ob_start();
+	if ( '' !== $maps_embed ) :
+		?>
+		<div class="nld-map nld-side-map-box">
+			<div class="nld-map-embed-container">
+				<iframe title="<?php echo esc_attr( 'Map of ' . ( '' !== $loc['venue'] ? $loc['venue'] : $loc['address'] ) ); ?>" src="<?php echo esc_url( $maps_embed ); ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+			</div>
+			<?php echo NLD_Pages::location_details_html( $e ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+			<?php if ( '' !== $maps_link ) : ?>
+				<a href="<?php echo esc_url( $maps_link ); ?>" target="_blank" rel="noopener noreferrer" class="nld-map-btn">Open in Maps</a>
+			<?php endif; ?>
+		</div>
+		<?php
+	endif;
+	$map_html = ob_get_clean();
+	?>
+	<main class="nld-single<?php echo $has_desc ? '' : ' nld-single--nodesc'; ?>">
 		<header class="nld-hero<?php echo '' !== $e['image'] ? ' nld-hero--image' : ''; ?><?php echo '' !== $sticker_url ? ' nld-hero--has-sticker' : ''; ?>"<?php echo $hero_style; // phpcs:ignore WordPress.Security.EscapeOutput ?>>
 			<div class="nld-hero__inner nld-hero__content">
 				<?php if ( '' !== $e['event_type'] ) : ?>
@@ -84,15 +104,18 @@ while ( have_posts() ) :
 
 			<div class="nld-single__grid">
 				<div class="nld-single__main">
-					<h2 class="nld-h2">About this event</h2>
-					<?php if ( '' !== $content ) : ?>
+					<?php if ( $has_desc ) : ?>
+						<h2 class="nld-h2">About this event</h2>
+					<?php endif; ?>
+					<?php if ( $has_desc ) : ?>
 						<div class="nld-description">
 							<?php echo apply_filters( 'the_content', $content ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 						</div>
 					<?php else : ?>
 						<div class="nld-description nld-placeholder-box">
-							<p class="nld-placeholder-text">Details coming soon.</p>
+							<p class="nld-placeholder-text"><strong>Details coming soon.</strong> The schedule and description have not been added yet.</p>
 						</div>
+						<?php echo $map_html; // phpcs:ignore WordPress.Security.EscapeOutput ?>
 					<?php endif; ?>
 				</div>
 
@@ -122,17 +145,8 @@ while ( have_posts() ) :
 						</div>
 					</div>
 
-					<?php if ( '' !== $maps_embed ) : ?>
-						<div class="nld-map nld-side-map-box">
-							<div class="nld-map-embed-container">
-								<iframe title="<?php echo esc_attr( 'Map of ' . ( '' !== $loc['venue'] ? $loc['venue'] : $loc['address'] ) ); ?>" src="<?php echo esc_url( $maps_embed ); ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
-							</div>
-							<?php echo NLD_Pages::location_details_html( $e ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
-							<?php if ( '' !== $maps_link ) : ?>
-								<a href="<?php echo esc_url( $maps_link ); ?>" target="_blank" rel="noopener noreferrer" class="nld-map-btn">Open in Maps</a>
-							<?php endif; ?>
-						</div>
-					<?php endif; ?>
+					<?php if ( $has_desc ) { echo $map_html; // phpcs:ignore WordPress.Security.EscapeOutput
+					} ?>
 
 					<div class="nld-share-box">
 						<button type="button" class="nld-btn nld-btn--ghost nld-share-wide nld-share-trigger" data-nld-share data-url="<?php echo esc_url( get_permalink( $post_id ) ); ?>" data-title="<?php echo esc_attr( $e['name'] ); ?>">
