@@ -1364,7 +1364,7 @@ a.nld-btn--outline:not([target])::after {
 }
 .nld-events .nld-card:not(.nld-card--bar):not(.nld-card--tl) .nld-card__title {
   margin: 6px 0 10px !important;
-  font-size: clamp(1.4rem, 7cqi, 2rem);
+  font-size: clamp(1.4rem, 7cqi, 1.8rem);
   line-height: 1.08;
 }
 .nld-events .nld-card:not(.nld-card--bar):not(.nld-card--tl) .nld-card__where {
@@ -1477,8 +1477,8 @@ a.nld-btn--outline:not([target])::after {
   display: block;
   width: auto;
   height: auto;
-  max-width: 132px;
-  max-height: 132px;
+  max-width: 150px;
+  max-height: 150px;
   object-fit: contain;
   border-radius: 10px;
 }
@@ -2402,5 +2402,28 @@ a.nld-btn--outline:not([target])::after {
 @media (max-width: 767px) {
   .nld-hero--has-sticker .nld-hero__inner:has(.nld-hero__actions) {
     padding-bottom: 96px;
+  }
+}
+
+/* Phones: the logo sits in the flow, right-aligned under the buttons, and hangs over the header's bottom edge. */
+@media (max-width: 767px) {
+  .nld-hero--has-sticker {
+    display: flow-root;
+  }
+  .nld-hero--has-sticker .nld-hero__inner {
+    padding-bottom: 8px;
+  }
+  .nld-hero--has-sticker .nld-hero__sticker {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    width: max-content;
+    margin: 18px 20px -44px auto;
+  }
+  .nld-hero--has-sticker .nld-hero__sticker img {
+    max-width: 92px !important;
+    max-height: 92px !important;
+    width: auto;
+    height: auto;
   }
 }
